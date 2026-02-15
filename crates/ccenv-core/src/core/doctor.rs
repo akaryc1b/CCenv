@@ -71,25 +71,20 @@ impl CheckResult {
 
 /// Run all health checks
 pub fn run_doctor(paths: &CcenvPaths) -> Result<DoctorReport> {
-    let mut checks = Vec::new();
-
-    // 1. Check ccenv initialization
-    checks.push(check_initialized(paths));
-
-    // 2. Check database integrity
-    checks.push(check_database(paths));
-
-    // 3. Check Claude directory exists
-    checks.push(check_claude_dir(paths));
-
-    // 4. Check CLAUDE.md parseable
-    checks.push(check_claude_md(paths));
-
-    // 5. Check settings.json parseable
-    checks.push(check_settings_json(paths));
-
-    // 6. Check active environment exists on disk
-    checks.push(check_active_env_dir(paths));
+    let mut checks = vec![
+        // 1. Check ccenv initialization
+        check_initialized(paths),
+        // 2. Check database integrity
+        check_database(paths),
+        // 3. Check Claude directory exists
+        check_claude_dir(paths),
+        // 4. Check CLAUDE.md parseable
+        check_claude_md(paths),
+        // 5. Check settings.json parseable
+        check_settings_json(paths),
+        // 6. Check active environment exists on disk
+        check_active_env_dir(paths),
+    ];
 
     // 7. Check for drift between live and snapshot
     checks.extend(check_drift(paths));
@@ -246,7 +241,11 @@ fn check_drift(paths: &CcenvPaths) -> Vec<CheckResult> {
     // Check settings.json drift
     let live_settings = paths.claude_path("settings.json");
     let snap_settings = env_dir.join("settings.json");
-    results.push(check_file_drift("settings.json", &live_settings, &snap_settings));
+    results.push(check_file_drift(
+        "settings.json",
+        &live_settings,
+        &snap_settings,
+    ));
 
     results
 }
@@ -373,7 +372,16 @@ mod tests {
         mgr.init().unwrap();
 
         let report = run_doctor(&paths).unwrap();
-        assert_eq!(report.failed(), 0, "Failures: {:?}", report.checks.iter().filter(|c| !c.passed).collect::<Vec<_>>());
+        assert_eq!(
+            report.failed(),
+            0,
+            "Failures: {:?}",
+            report
+                .checks
+                .iter()
+                .filter(|c| !c.passed)
+                .collect::<Vec<_>>()
+        );
     }
 
     #[test]
@@ -386,7 +394,11 @@ mod tests {
         fs::write(paths.claude_path("CLAUDE.md"), "# Modified").unwrap();
 
         let report = run_doctor(&paths).unwrap();
-        let drift = report.checks.iter().find(|c| c.name == "drift-CLAUDE.md").unwrap();
+        let drift = report
+            .checks
+            .iter()
+            .find(|c| c.name == "drift-CLAUDE.md")
+            .unwrap();
         assert!(drift.warning, "Should detect CLAUDE.md drift");
     }
 }

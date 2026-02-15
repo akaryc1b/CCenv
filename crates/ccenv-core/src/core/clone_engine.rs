@@ -24,6 +24,7 @@ pub enum ResourceType {
 
 impl ResourceType {
     /// Parse from string (case-insensitive)
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Option<Self> {
         match s.to_lowercase().as_str() {
             "claude-md" | "claudemd" | "claude_md" => Some(Self::ClaudeMd),
@@ -260,7 +261,11 @@ mod tests {
         // Create source environment
         let src = paths.env_dir("source");
         fs::create_dir_all(&src).unwrap();
-        fs::write(src.join("CLAUDE.md"), "User content\n<!-- OMC:START -->\nOMC\n<!-- OMC:END -->").unwrap();
+        fs::write(
+            src.join("CLAUDE.md"),
+            "User content\n<!-- OMC:START -->\nOMC\n<!-- OMC:END -->",
+        )
+        .unwrap();
         fs::write(src.join("settings.json"), r#"{"test": true}"#).unwrap();
         fs::create_dir_all(src.join("hooks")).unwrap();
         fs::write(src.join("hooks/test.mjs"), "// hook").unwrap();
@@ -273,7 +278,8 @@ mod tests {
     #[test]
     fn test_clone_full() {
         let (_tmp, paths) = setup_clone_test();
-        let result = clone_environment(&paths, "source", "target", &CloneFilter::Full, &[]).unwrap();
+        let result =
+            clone_environment(&paths, "source", "target", &CloneFilter::Full, &[]).unwrap();
 
         assert_eq!(result.files_copied, 2); // CLAUDE.md + settings.json
         assert_eq!(result.dirs_copied, 2); // hooks + skills

@@ -11,16 +11,17 @@ pub struct CcenvPaths {
     claude_dir: PathBuf,
 }
 
-impl CcenvPaths {
-    /// Create paths using default locations (~/.ccenv/ and ~/.claude/)
-    pub fn default() -> Self {
+impl Default for CcenvPaths {
+    fn default() -> Self {
         let home = dirs_home();
         Self {
             base_dir: home.join(".ccenv"),
             claude_dir: home.join(".claude"),
         }
     }
+}
 
+impl CcenvPaths {
     /// Create paths with a custom base directory (for testing)
     pub fn with_base(base_dir: PathBuf) -> Self {
         let claude_dir = base_dir.join("claude");

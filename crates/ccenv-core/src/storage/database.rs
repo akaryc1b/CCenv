@@ -6,7 +6,6 @@ use crate::utils::error::{CcenvError, Result};
 use chrono::{TimeZone, Utc};
 use rusqlite::{params, Connection};
 
-
 /// Current schema version
 const CURRENT_SCHEMA_VERSION: i32 = 1;
 
@@ -328,10 +327,9 @@ impl Database {
 
     /// Delete an environment by name
     pub fn delete_environment(&self, name: &str) -> Result<()> {
-        let affected = self.conn.execute(
-            "DELETE FROM environments WHERE name = ?1",
-            params![name],
-        )?;
+        let affected = self
+            .conn
+            .execute("DELETE FROM environments WHERE name = ?1", params![name])?;
 
         if affected == 0 {
             return Err(CcenvError::EnvironmentNotFound(name.to_string()));
@@ -379,6 +377,7 @@ impl Database {
     // === Plugin CRUD ===
 
     /// Insert a plugin record for an environment
+    #[allow(clippy::too_many_arguments)]
     pub fn insert_plugin(
         &self,
         env_id: &str,
@@ -481,6 +480,7 @@ impl Database {
     }
 
     /// Update plugin metadata (counts, version, etc.)
+    #[allow(clippy::too_many_arguments)]
     pub fn update_plugin_metadata(
         &self,
         env_id: &str,
@@ -517,16 +517,16 @@ impl Database {
 
     /// Delete all plugins for an environment
     pub fn delete_all_plugins(&self, env_id: &str) -> Result<usize> {
-        let affected = self.conn.execute(
-            "DELETE FROM plugins WHERE env_id = ?1",
-            params![env_id],
-        )?;
+        let affected = self
+            .conn
+            .execute("DELETE FROM plugins WHERE env_id = ?1", params![env_id])?;
         Ok(affected)
     }
 
     // === File Registry ===
 
     /// Insert a file registry entry
+    #[allow(clippy::too_many_arguments)]
     pub fn insert_file_entry(
         &self,
         env_id: &str,
@@ -700,9 +700,20 @@ mod tests {
 
         // Insert plugin
         db.insert_plugin(
-            &env.id, "omc", "oh-my-claudecode", Some("4.2.7"), None,
-            "file_based", 348, 7, 4, 2, 1, 100,
-        ).unwrap();
+            &env.id,
+            "omc",
+            "oh-my-claudecode",
+            Some("4.2.7"),
+            None,
+            "file_based",
+            348,
+            7,
+            4,
+            2,
+            1,
+            100,
+        )
+        .unwrap();
 
         // List
         let plugins = db.list_plugins(&env.id).unwrap();
@@ -733,9 +744,39 @@ mod tests {
         db.insert_environment(&env).unwrap();
 
         // Insert file entries
-        db.insert_file_entry(&env.id, Some("omc"), "hook", "hooks/keyword-detector.mjs", Some("abc123"), false, None, "plugin").unwrap();
-        db.insert_file_entry(&env.id, Some("omc"), "hook", "hooks/session-start.mjs", Some("def456"), false, None, "plugin").unwrap();
-        db.insert_file_entry(&env.id, None, "skill", "skills/my-skill/", None, true, Some("/custom/path"), "user").unwrap();
+        db.insert_file_entry(
+            &env.id,
+            Some("omc"),
+            "hook",
+            "hooks/keyword-detector.mjs",
+            Some("abc123"),
+            false,
+            None,
+            "plugin",
+        )
+        .unwrap();
+        db.insert_file_entry(
+            &env.id,
+            Some("omc"),
+            "hook",
+            "hooks/session-start.mjs",
+            Some("def456"),
+            false,
+            None,
+            "plugin",
+        )
+        .unwrap();
+        db.insert_file_entry(
+            &env.id,
+            None,
+            "skill",
+            "skills/my-skill/",
+            None,
+            true,
+            Some("/custom/path"),
+            "user",
+        )
+        .unwrap();
 
         // List all
         let all = db.list_file_entries(&env.id).unwrap();

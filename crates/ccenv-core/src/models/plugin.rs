@@ -19,6 +19,7 @@ impl PluginType {
         }
     }
 
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Option<Self> {
         match s {
             "file_based" => Some(PluginType::FileBased),
@@ -58,6 +59,7 @@ impl PluginStatus {
         }
     }
 
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Self {
         match s {
             "disabled" => PluginStatus::Disabled,

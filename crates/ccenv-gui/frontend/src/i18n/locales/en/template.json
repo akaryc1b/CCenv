@@ -1,0 +1,8 @@
+{
+  "title": "Templates",
+  "applyTemplate": "Apply Template: {{name}}",
+  "targetEnv": "Target environment",
+  "selectEnv": "Select environment",
+  "applying": "Applying...",
+  "applySuccess": "Template \"{{template}}\" applied to \"{{env}}\": {{count}} files"
+}

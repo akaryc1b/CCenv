@@ -1,0 +1,7 @@
+{
+  "title": "Health Check",
+  "issuesFound": "Issues Found",
+  "passedStats": "{{passed}} passed · {{warnings}} warnings · {{failed}} failed",
+  "checking": "Checking...",
+  "recheck": "Re-check"
+}

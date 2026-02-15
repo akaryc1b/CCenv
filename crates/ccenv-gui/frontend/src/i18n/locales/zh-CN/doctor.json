@@ -1,0 +1,7 @@
+{
+  "title": "健康检查",
+  "issuesFound": "发现问题",
+  "passedStats": "{{passed}} 通过 · {{warnings}} 警告 · {{failed}} 失败",
+  "checking": "检查中...",
+  "recheck": "重新检查"
+}

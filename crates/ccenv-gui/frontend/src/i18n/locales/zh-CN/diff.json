@@ -1,0 +1,13 @@
+{
+  "title": "环境对比",
+  "env1": "环境 1",
+  "env2": "环境 2",
+  "select": "选择",
+  "vs": "vs",
+  "linesVs": "{{lines1}} 行 vs {{lines2}} 行",
+  "bytesVs": "{{size1}} B vs {{size2}} B",
+  "pluginSections": "插件区域",
+  "files": "文件",
+  "different": "不同",
+  "onlyIn": "仅在 {{env}} 中"
+}

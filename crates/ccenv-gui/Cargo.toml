@@ -1,0 +1,18 @@
+[package]
+name = "ccenv-gui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "ccenv desktop GUI — Tauri 2 + React"
+default-run = "ccenv-gui"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+ccenv-core = { path = "../ccenv-core" }
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }

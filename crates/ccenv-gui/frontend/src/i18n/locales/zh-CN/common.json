@@ -1,0 +1,48 @@
+{
+  "app": {
+    "name": "ccenv",
+    "subtitle": "环境管理器",
+    "version": "v0.1.0"
+  },
+  "nav": {
+    "dashboard": "仪表盘",
+    "environments": "环境管理",
+    "plugins": "插件管理",
+    "backup": "备份恢复",
+    "templates": "模板",
+    "doctor": "健康检查",
+    "diff": "环境对比"
+  },
+  "action": {
+    "create": "创建",
+    "delete": "删除",
+    "cancel": "取消",
+    "rename": "重命名",
+    "apply": "应用",
+    "export": "导出",
+    "import": "导入",
+    "close": "关闭",
+    "compare": "对比",
+    "switch": "切换",
+    "sync": "同步",
+    "scan": "扫描",
+    "backup": "备份",
+    "restore": "恢复",
+    "snapshot": "快照"
+  },
+  "status": {
+    "active": "活跃",
+    "inactive": "未激活",
+    "enabled": "已启用",
+    "disabled": "已禁用",
+    "healthy": "健康",
+    "changed": "已变更",
+    "same": "相同",
+    "yes": "是",
+    "no": "否"
+  },
+  "lang": {
+    "zh-CN": "中文",
+    "en": "English"
+  }
+}

@@ -1,0 +1,11 @@
+[workspace]
+members = ["crates/ccenv-core", "crates/ccenv-cli", "crates/ccenv-gui"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["ccenv contributors"]
+license = "MIT"
+repository = "https://github.com/user/ccenv"
+description = "Claude Code Plugin Environment Manager"

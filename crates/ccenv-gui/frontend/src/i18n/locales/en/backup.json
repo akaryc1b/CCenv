@@ -1,0 +1,17 @@
+{
+  "title": "Backup & Restore",
+  "backupClaude": "Backup ~/.claude",
+  "restoreClaude": "Restore ~/.claude",
+  "exportEnv": "Export Environment",
+  "importEnv": "Import Environment",
+  "outputPath": "Output path (e.g., ~/backup.tar.gz)",
+  "archivePath": "Archive path (e.g., ~/backup.tar.gz)",
+  "envName": "Environment name",
+  "outputPathLabel": "Output path",
+  "archivePathLabel": "Archive path",
+  "nameOverride": "Name override (optional)",
+  "backupComplete": "Backup complete: {{count}} files, {{size}} KB",
+  "restoreComplete": "Restore complete: {{count}} files restored",
+  "exportComplete": "Export complete: {{count}} files",
+  "importComplete": "Import complete: \"{{name}}\" with {{count}} files"
+}

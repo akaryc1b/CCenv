@@ -1,0 +1,22 @@
+{
+  "title": "Dashboard",
+  "welcome": "Welcome to ccenv",
+  "initDescription": "Initialize ccenv to start managing your Claude Code environments.",
+  "initButton": "Initialize ccenv",
+  "initSuccess": "ccenv initialized successfully",
+  "currentEnv": "Current Environment",
+  "totalEnvs": "Total Environments",
+  "healthStatus": "Health Status",
+  "issuesFound": "Issues Found",
+  "passedCount": "{{passed}}/{{total}} passed",
+  "systemInfo": "System Info",
+  "baseDir": "Base directory:",
+  "claudeDir": "Claude directory:",
+  "initialized": "Initialized:",
+  "claudeDirExists": "Claude dir exists:",
+  "quickActions": "Quick Actions",
+  "manageEnvs": "Manage Environments",
+  "viewPlugins": "View Plugins",
+  "runHealthCheck": "Run Health Check",
+  "environments": "Environments"
+}

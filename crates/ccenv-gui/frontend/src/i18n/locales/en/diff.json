@@ -1,0 +1,13 @@
+{
+  "title": "Environment Diff",
+  "env1": "Environment 1",
+  "env2": "Environment 2",
+  "select": "Select",
+  "vs": "vs",
+  "linesVs": "{{lines1}} lines vs {{lines2}} lines",
+  "bytesVs": "{{size1}} B vs {{size2}} B",
+  "pluginSections": "Plugin Sections",
+  "files": "Files",
+  "different": "Different",
+  "onlyIn": "Only in {{env}}"
+}

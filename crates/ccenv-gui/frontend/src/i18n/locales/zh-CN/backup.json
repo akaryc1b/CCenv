@@ -1,0 +1,17 @@
+{
+  "title": "备份恢复",
+  "backupClaude": "备份 ~/.claude",
+  "restoreClaude": "恢复 ~/.claude",
+  "exportEnv": "导出环境",
+  "importEnv": "导入环境",
+  "outputPath": "输出路径 (例如: ~/backup.tar.gz)",
+  "archivePath": "归档路径 (例如: ~/backup.tar.gz)",
+  "envName": "环境名称",
+  "outputPathLabel": "输出路径",
+  "archivePathLabel": "归档路径",
+  "nameOverride": "名称覆盖 (可选)",
+  "backupComplete": "备份完成: {{count}} 个文件, {{size}} KB",
+  "restoreComplete": "恢复完成: {{count}} 个文件已恢复",
+  "exportComplete": "导出完成: {{count}} 个文件",
+  "importComplete": "导入完成: \"{{name}}\" 共 {{count}} 个文件"
+}

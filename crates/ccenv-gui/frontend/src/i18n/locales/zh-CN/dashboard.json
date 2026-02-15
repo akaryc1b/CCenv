@@ -1,0 +1,22 @@
+{
+  "title": "仪表盘",
+  "welcome": "欢迎使用 ccenv",
+  "initDescription": "初始化 ccenv 以开始管理你的 Claude Code 环境。",
+  "initButton": "初始化 ccenv",
+  "initSuccess": "ccenv 初始化成功",
+  "currentEnv": "当前环境",
+  "totalEnvs": "环境总数",
+  "healthStatus": "健康状态",
+  "issuesFound": "发现问题",
+  "passedCount": "{{passed}}/{{total}} 通过",
+  "systemInfo": "系统信息",
+  "baseDir": "基础目录:",
+  "claudeDir": "Claude 目录:",
+  "initialized": "已初始化:",
+  "claudeDirExists": "Claude 目录存在:",
+  "quickActions": "快速操作",
+  "manageEnvs": "管理环境",
+  "viewPlugins": "查看插件",
+  "runHealthCheck": "运行健康检查",
+  "environments": "环境列表"
+}

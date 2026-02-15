@@ -1,0 +1,20 @@
+{
+  "title": "插件管理",
+  "count": "{{count}} 个插件",
+  "enabled": "已启用 \"{{name}}\"",
+  "disabled": "已禁用 \"{{name}}\"",
+  "scanning": "扫描中...",
+  "scanComplete": "扫描完成: 发现 {{found}} 个, 新增 {{added}} 个",
+  "syncComplete": "同步完成: 新增 {{added}} 个, 移除 {{removed}} 个, 更新 {{updated}} 个",
+  "noPlugins": "未找到插件。",
+  "scanForPlugins": "扫描插件",
+  "details": "插件详情",
+  "resources": "资源",
+  "claudeMdLines": "CLAUDE.md 行数",
+  "hooks": "钩子",
+  "skills": "技能",
+  "commands": "命令",
+  "agents": "代理",
+  "detectionSources": "检测来源",
+  "settingsKeys": "设置项"
+}

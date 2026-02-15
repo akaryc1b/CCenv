@@ -1,0 +1,20 @@
+[package]
+name = "ccenv-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "CLI for ccenv - Claude Code Plugin Environment Manager"
+
+[[bin]]
+name = "ccenv"
+path = "src/main.rs"
+
+[dependencies]
+ccenv-core = { path = "../ccenv-core" }
+clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
+chrono = "0.4"
+colored = "2"
+log = "0.4"
+env_logger = "0.11"

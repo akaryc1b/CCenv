@@ -1,0 +1,20 @@
+{
+  "title": "Plugins",
+  "count": "{{count}} plugin(s)",
+  "enabled": "Enabled \"{{name}}\"",
+  "disabled": "Disabled \"{{name}}\"",
+  "scanning": "Scanning...",
+  "scanComplete": "Scan complete: {{found}} found, {{added}} added",
+  "syncComplete": "Sync complete: {{added}} added, {{removed}} removed, {{updated}} updated",
+  "noPlugins": "No plugins found.",
+  "scanForPlugins": "Scan for Plugins",
+  "details": "Plugin Details",
+  "resources": "Resources",
+  "claudeMdLines": "CLAUDE.md lines",
+  "hooks": "Hooks",
+  "skills": "Skills",
+  "commands": "Commands",
+  "agents": "Agents",
+  "detectionSources": "Detection Sources",
+  "settingsKeys": "Settings Keys"
+}

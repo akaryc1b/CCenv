@@ -1,0 +1,48 @@
+{
+  "app": {
+    "name": "ccenv",
+    "subtitle": "Environment Manager",
+    "version": "v0.1.0"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "environments": "Environments",
+    "plugins": "Plugins",
+    "backup": "Backup",
+    "templates": "Templates",
+    "doctor": "Doctor",
+    "diff": "Diff"
+  },
+  "action": {
+    "create": "Create",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "rename": "Rename",
+    "apply": "Apply",
+    "export": "Export",
+    "import": "Import",
+    "close": "Close",
+    "compare": "Compare",
+    "switch": "Switch",
+    "sync": "Sync",
+    "scan": "Scan",
+    "backup": "Backup",
+    "restore": "Restore",
+    "snapshot": "Snapshot"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "healthy": "Healthy",
+    "changed": "Changed",
+    "same": "Same",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "lang": {
+    "zh-CN": "中文",
+    "en": "English"
+  }
+}

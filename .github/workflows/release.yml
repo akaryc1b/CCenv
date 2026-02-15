@@ -141,6 +141,10 @@ jobs:
         working-directory: crates/ccenv-gui/frontend
         run: pnpm install --frozen-lockfile
 
+      - name: Build frontend
+        working-directory: crates/ccenv-gui/frontend
+        run: pnpm build
+
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2" --locked
 

@@ -46,7 +46,9 @@ pub enum CcenvError {
     #[error("Transaction error during phase '{phase}': {reason}")]
     Transaction { phase: String, reason: String },
 
-    #[error("Incomplete transaction detected from previous operation. Run `ccenv doctor` to recover.")]
+    #[error(
+        "Incomplete transaction detected from previous operation. Run `ccenv doctor` to recover."
+    )]
     IncompleteTransaction,
 
     // --- Snapshot errors ---

@@ -5,7 +5,9 @@ mod display;
 
 use clap::{CommandFactory, Parser};
 use clap_complete::generate;
-use cli::{Cli, Commands, EnvCommands, MdCommands, PluginCommands, ProjectCommands, TemplateCommands};
+use cli::{
+    Cli, Commands, EnvCommands, MdCommands, PluginCommands, ProjectCommands, TemplateCommands,
+};
 
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn"))
@@ -52,9 +54,7 @@ fn main() {
         Commands::Export { name, output } => {
             cli::advanced_commands::export(&name, output.as_deref())
         }
-        Commands::Import { file, name } => {
-            cli::advanced_commands::import(&file, name.as_deref())
-        }
+        Commands::Import { file, name } => cli::advanced_commands::import(&file, name.as_deref()),
         Commands::Completions { shell } => {
             let mut cmd = Cli::command();
             generate(shell, &mut cmd, "ccenv", &mut std::io::stdout());

@@ -51,9 +51,19 @@ pub fn diff(env1: &str, env2: &str) -> Result<()> {
         );
 
         for pd in &md.plugin_diffs {
-            let l1 = pd.lines_env1.map(|l| l.to_string()).unwrap_or_else(|| "-".to_string());
-            let l2 = pd.lines_env2.map(|l| l.to_string()).unwrap_or_else(|| "-".to_string());
-            let mark = if pd.changed { "~".yellow() } else { "=".green() };
+            let l1 = pd
+                .lines_env1
+                .map(|l| l.to_string())
+                .unwrap_or_else(|| "-".to_string());
+            let l2 = pd
+                .lines_env2
+                .map(|l| l.to_string())
+                .unwrap_or_else(|| "-".to_string());
+            let mark = if pd.changed {
+                "~".yellow()
+            } else {
+                "=".green()
+            };
             println!(
                 "    {} Plugin '{}': {} vs {} lines",
                 mark, pd.plugin_id, l1, l2
@@ -213,10 +223,7 @@ pub fn clone_env(
     ));
 
     if !result.resources_skipped.is_empty() {
-        display::print_info(&format!(
-            "Skipped: {}",
-            result.resources_skipped.join(", ")
-        ));
+        display::print_info(&format!("Skipped: {}", result.resources_skipped.join(", ")));
     }
 
     if !result.plugins_stripped.is_empty() {

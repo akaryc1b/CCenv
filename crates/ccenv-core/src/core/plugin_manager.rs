@@ -513,9 +513,18 @@ Plugin content here
         let result = pm.scan().unwrap();
 
         assert_eq!(result.env_name, "default");
-        assert!(result.plugins_found >= 2, "Should find at least omc and context7/oh-my-claudecode");
-        assert!(result.plugins_added >= 2, "Should add newly discovered plugins");
-        assert_eq!(result.plugins_updated, 0, "First scan should have no updates");
+        assert!(
+            result.plugins_found >= 2,
+            "Should find at least omc and context7/oh-my-claudecode"
+        );
+        assert!(
+            result.plugins_added >= 2,
+            "Should add newly discovered plugins"
+        );
+        assert_eq!(
+            result.plugins_updated, 0,
+            "First scan should have no updates"
+        );
     }
 
     #[test]
@@ -640,7 +649,10 @@ Plugin content here
         let result2 = pm.sync().unwrap();
         assert!(result2.added.is_empty(), "No new plugins on second sync");
         assert!(result2.removed.is_empty(), "Nothing removed on second sync");
-        assert!(!result2.updated.is_empty(), "Should update existing plugins");
+        assert!(
+            !result2.updated.is_empty(),
+            "Should update existing plugins"
+        );
     }
 
     #[test]

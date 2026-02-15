@@ -27,11 +27,10 @@ impl FileLock {
 
         let file = File::create(&lock_path)?;
 
-        file.try_lock_exclusive().map_err(|_| {
-            CcenvError::ConcurrentOperation {
+        file.try_lock_exclusive()
+            .map_err(|_| CcenvError::ConcurrentOperation {
                 lock_path: lock_path.clone(),
-            }
-        })?;
+            })?;
 
         log::debug!("Acquired file lock: {}", lock_path.display());
 

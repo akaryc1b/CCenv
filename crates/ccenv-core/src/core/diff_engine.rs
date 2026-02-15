@@ -47,9 +47,18 @@ pub struct TextDiff {
 /// File-level diff
 #[derive(Debug)]
 pub enum FileDiff {
-    OnlyIn { env: String, path: String },
-    Changed { path: String, size1: u64, size2: u64 },
-    Same { path: String },
+    OnlyIn {
+        env: String,
+        path: String,
+    },
+    Changed {
+        path: String,
+        size1: u64,
+        size2: u64,
+    },
+    Same {
+        path: String,
+    },
 }
 
 /// Compare two environments
@@ -106,8 +115,14 @@ fn diff_claude_md(dir1: &Path, dir2: &Path) -> Option<ClaudeMdDiff> {
     let user_lines1 = doc1.as_ref().map(|d| d.user_lines()).unwrap_or(0);
     let user_lines2 = doc2.as_ref().map(|d| d.user_lines()).unwrap_or(0);
 
-    let plugins1 = doc1.as_ref().map(|d| d.lines_by_plugin()).unwrap_or_default();
-    let plugins2 = doc2.as_ref().map(|d| d.lines_by_plugin()).unwrap_or_default();
+    let plugins1 = doc1
+        .as_ref()
+        .map(|d| d.lines_by_plugin())
+        .unwrap_or_default();
+    let plugins2 = doc2
+        .as_ref()
+        .map(|d| d.lines_by_plugin())
+        .unwrap_or_default();
 
     // Collect all plugin IDs
     let mut all_ids: BTreeSet<String> = BTreeSet::new();
@@ -195,9 +210,7 @@ fn diff_files(dir1: &Path, dir2: &Path, env1: &str, env2: &str) -> Vec<FileDiff>
                         size2: s2,
                     });
                 } else {
-                    diffs.push(FileDiff::Same {
-                        path: path.clone(),
-                    });
+                    diffs.push(FileDiff::Same { path: path.clone() });
                 }
             }
             _ => {}

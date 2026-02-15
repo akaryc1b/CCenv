@@ -39,10 +39,7 @@ pub fn create(
         "from default".to_string()
     };
 
-    display::print_success(&format!(
-        "Created environment '{}' ({})",
-        env.name, source
-    ));
+    display::print_success(&format!("Created environment '{}' ({})", env.name, source));
     Ok(())
 }
 

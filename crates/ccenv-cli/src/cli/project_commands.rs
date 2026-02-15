@@ -90,10 +90,7 @@ pub fn status() -> Result<()> {
     println!("  Project: {}", cwd.display());
 
     if !project_claude.exists() {
-        println!(
-            "  Status:  {}",
-            "No .claude/ directory found".yellow()
-        );
+        println!("  Status:  {}", "No .claude/ directory found".yellow());
         println!(
             "\n  Use {} to apply an environment.",
             "ccenv project use <env>".cyan()

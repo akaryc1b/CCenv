@@ -58,10 +58,7 @@ pub fn print_env_list(envs: &[Environment]) {
         println!("{:<4} {:<20} {:<30} {:<20}", marker, name, desc, last_used);
     }
 
-    println!(
-        "\n{} environment(s) total\n",
-        envs.len().to_string().bold()
-    );
+    println!("\n{} environment(s) total\n", envs.len().to_string().bold());
 }
 
 /// Print detailed environment info
@@ -132,10 +129,7 @@ pub fn print_plugin_list(plugins: &[PluginRecord]) {
         );
     }
 
-    println!(
-        "\n{} plugin(s) total\n",
-        plugins.len().to_string().bold()
-    );
+    println!("\n{} plugin(s) total\n", plugins.len().to_string().bold());
 }
 
 /// Print detailed plugin information
@@ -143,10 +137,7 @@ pub fn print_plugin_info(info: &PluginInfo) {
     println!("\n{}", "Plugin Details".bold().underline());
     println!("  ID:          {}", info.plugin_id.green().bold());
     println!("  Name:        {}", info.display_name);
-    println!(
-        "  Version:     {}",
-        info.version.as_deref().unwrap_or("-")
-    );
+    println!("  Version:     {}", info.version.as_deref().unwrap_or("-"));
     println!("  Type:        {}", info.plugin_type);
     println!("  Status:      {}", format_status(&info.status));
     println!();

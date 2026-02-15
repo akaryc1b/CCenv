@@ -236,11 +236,7 @@ mod tests {
     fn setup_mock_claude_dir(dir: &Path) {
         fs::create_dir_all(dir).unwrap();
         fs::write(dir.join("CLAUDE.md"), "# Test\nSome content").unwrap();
-        fs::write(
-            dir.join("settings.json"),
-            r#"{"key": "value"}"#,
-        )
-        .unwrap();
+        fs::write(dir.join("settings.json"), r#"{"key": "value"}"#).unwrap();
         fs::create_dir_all(dir.join("hooks")).unwrap();
         fs::write(dir.join("hooks/test-hook.mjs"), "// hook").unwrap();
         // Excluded file (should not be copied)

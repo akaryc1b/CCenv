@@ -80,11 +80,10 @@ pub async fn export_environment(
     output_path: String,
 ) -> CommandResult<ExportResultDto> {
     let paths = state.paths.clone();
-    let result =
-        spawn_blocking_cmd(move || {
-            export_engine::export_environment(&paths, &env_name, &output_path)
-        })
-        .await?;
+    let result = spawn_blocking_cmd(move || {
+        export_engine::export_environment(&paths, &env_name, &output_path)
+    })
+    .await?;
 
     Ok(ExportResultDto {
         env_name: result.env_name,

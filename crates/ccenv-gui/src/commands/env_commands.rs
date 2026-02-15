@@ -53,9 +53,7 @@ pub async fn list_environments(state: State<'_, AppState>) -> CommandResult<Vec<
 }
 
 #[tauri::command]
-pub async fn get_current_environment(
-    state: State<'_, AppState>,
-) -> CommandResult<EnvironmentDto> {
+pub async fn get_current_environment(state: State<'_, AppState>) -> CommandResult<EnvironmentDto> {
     let paths = state.paths.clone();
     let env = spawn_blocking_cmd(move || EnvManager::new(paths).current()).await?;
     Ok(EnvironmentDto::from(env))

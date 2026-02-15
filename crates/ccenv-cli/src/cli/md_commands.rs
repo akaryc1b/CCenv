@@ -99,7 +99,11 @@ pub fn stats() -> Result<()> {
 
     println!("\n{}", "CLAUDE.md Statistics".bold().underline());
     println!();
-    println!("  {:<30} {}", "Total lines:", total_lines.to_string().bold());
+    println!(
+        "  {:<30} {}",
+        "Total lines:",
+        total_lines.to_string().bold()
+    );
     println!("  {:<30} {}", "Total size:", format_bytes(total_bytes));
     println!("  {:<30} ~{}", "Estimated tokens:", estimated_tokens);
     println!();
@@ -171,8 +175,9 @@ pub fn edit_user(content: Option<&str>, from_file: Option<&str>) -> Result<()> {
         c.to_string()
     } else if let Some(file_path) = from_file {
         // Read from file
-        std::fs::read_to_string(file_path)
-            .map_err(|e| ccenv_core::CcenvError::Config(format!("Failed to read file '{}': {}", file_path, e)))?
+        std::fs::read_to_string(file_path).map_err(|e| {
+            ccenv_core::CcenvError::Config(format!("Failed to read file '{}': {}", file_path, e))
+        })?
     } else {
         // Open $EDITOR with current user content
         let current_user = doc.user_content();
@@ -201,20 +206,26 @@ fn edit_in_editor(initial_content: &str) -> Result<String> {
         .unwrap_or_else(|_| "vi".to_string());
 
     let tmp_path = std::env::temp_dir().join("ccenv-md-edit.md");
-    std::fs::write(&tmp_path, initial_content)
-        .map_err(|e| ccenv_core::CcenvError::Config(format!("Failed to create temp file: {}", e)))?;
+    std::fs::write(&tmp_path, initial_content).map_err(|e| {
+        ccenv_core::CcenvError::Config(format!("Failed to create temp file: {}", e))
+    })?;
 
     let status = std::process::Command::new(&editor)
         .arg(&tmp_path)
         .status()
-        .map_err(|e| ccenv_core::CcenvError::Config(format!("Failed to launch editor '{}': {}", editor, e)))?;
+        .map_err(|e| {
+            ccenv_core::CcenvError::Config(format!("Failed to launch editor '{}': {}", editor, e))
+        })?;
 
     if !status.success() {
-        return Err(ccenv_core::CcenvError::Config("Editor exited with non-zero status".to_string()));
+        return Err(ccenv_core::CcenvError::Config(
+            "Editor exited with non-zero status".to_string(),
+        ));
     }
 
-    let result = std::fs::read_to_string(&tmp_path)
-        .map_err(|e| ccenv_core::CcenvError::Config(format!("Failed to read edited file: {}", e)))?;
+    let result = std::fs::read_to_string(&tmp_path).map_err(|e| {
+        ccenv_core::CcenvError::Config(format!("Failed to read edited file: {}", e))
+    })?;
 
     // Clean up temp file
     let _ = std::fs::remove_file(&tmp_path);

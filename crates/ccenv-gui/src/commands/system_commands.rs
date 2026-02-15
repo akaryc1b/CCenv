@@ -78,9 +78,18 @@ pub struct TextDiffDto {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase", tag = "type")]
 pub enum FileDiffDto {
-    OnlyIn { env: String, path: String },
-    Changed { path: String, size1: u64, size2: u64 },
-    Same { path: String },
+    OnlyIn {
+        env: String,
+        path: String,
+    },
+    Changed {
+        path: String,
+        size1: u64,
+        size2: u64,
+    },
+    Same {
+        path: String,
+    },
 }
 
 #[tauri::command]
@@ -130,10 +139,8 @@ pub async fn diff_environments(
     env2: String,
 ) -> CommandResult<DiffResultDto> {
     let paths = state.paths.clone();
-    let result = spawn_blocking_cmd(move || {
-        diff_engine::diff_environments(&paths, &env1, &env2)
-    })
-    .await?;
+    let result =
+        spawn_blocking_cmd(move || diff_engine::diff_environments(&paths, &env1, &env2)).await?;
 
     Ok(DiffResultDto {
         env1: result.env1,
@@ -163,9 +170,7 @@ pub async fn diff_environments(
             .file_diffs
             .into_iter()
             .map(|d| match d {
-                diff_engine::FileDiff::OnlyIn { env, path } => {
-                    FileDiffDto::OnlyIn { env, path }
-                }
+                diff_engine::FileDiff::OnlyIn { env, path } => FileDiffDto::OnlyIn { env, path },
                 diff_engine::FileDiff::Changed { path, size1, size2 } => {
                     FileDiffDto::Changed { path, size1, size2 }
                 }

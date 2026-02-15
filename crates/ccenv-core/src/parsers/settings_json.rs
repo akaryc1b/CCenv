@@ -77,10 +77,7 @@ impl SettingsDocument {
                 if let Some(arr) = entries.as_array() {
                     result.insert(event_name.clone(), arr.clone());
                 } else {
-                    log::warn!(
-                        "hooks key '{}' has non-array value, skipping",
-                        event_name
-                    );
+                    log::warn!("hooks key '{}' has non-array value, skipping", event_name);
                 }
             }
         }
@@ -177,12 +174,13 @@ impl SettingsDocument {
         if let Some(hooks_obj) = self.raw.get_mut("hooks").and_then(|v| v.as_object_mut()) {
             let event_names: Vec<String> = hooks_obj.keys().cloned().collect();
             for event_name in event_names {
-                if let Some(arr) = hooks_obj.get_mut(&event_name).and_then(|v| v.as_array_mut()) {
+                if let Some(arr) = hooks_obj
+                    .get_mut(&event_name)
+                    .and_then(|v| v.as_array_mut())
+                {
                     arr.retain(|entry| {
                         let serialized = entry.to_string();
-                        !plugin_keys
-                            .iter()
-                            .any(|pk| serialized.contains(pk))
+                        !plugin_keys.iter().any(|pk| serialized.contains(pk))
                     });
 
                     // Remove the event key entirely if no entries remain
@@ -247,10 +245,7 @@ mod tests {
         let plugins = doc.enabled_plugins();
         assert_eq!(plugins.len(), 3);
         assert_eq!(plugins.get("oh-my-claudecode@omc"), Some(&true));
-        assert_eq!(
-            plugins.get("context7@claude-plugins-official"),
-            Some(&true)
-        );
+        assert_eq!(plugins.get("context7@claude-plugins-official"), Some(&true));
         assert_eq!(
             plugins.get("frontend-design@claude-code-plugins"),
             Some(&true)
@@ -387,7 +382,9 @@ mod tests {
 
         // Verify other top-level keys preserved
         assert_eq!(
-            doc2.raw.get("alwaysThinkingEnabled").and_then(|v| v.as_bool()),
+            doc2.raw
+                .get("alwaysThinkingEnabled")
+                .and_then(|v| v.as_bool()),
             Some(true)
         );
         assert_eq!(
@@ -402,8 +399,7 @@ mod tests {
 
         let mut tmp = tempfile::NamedTempFile::new().expect("failed to create temp file");
         // Write initial content so parse can read it
-        write!(tmp, "{{}}")
-            .expect("write failed");
+        write!(tmp, "{{}}").expect("write failed");
 
         let path = tmp.path().to_path_buf();
         doc.write_to(&path).expect("write_to failed");

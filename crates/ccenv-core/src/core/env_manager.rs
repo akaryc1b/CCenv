@@ -64,11 +64,10 @@ impl EnvManager {
         );
 
         // Create environment record
-        let mut env = Environment::new(
-            "default".to_string(),
-            env_dir.to_string_lossy().to_string(),
-        );
-        env.description = Some("Default environment created from current ~/.claude/ configuration".to_string());
+        let mut env =
+            Environment::new("default".to_string(), env_dir.to_string_lossy().to_string());
+        env.description =
+            Some("Default environment created from current ~/.claude/ configuration".to_string());
         env.is_active = true;
 
         db.insert_environment(&env)?;
@@ -348,7 +347,11 @@ mod tests {
 
         // Create mock Claude Code directory
         fs::create_dir_all(&claude_dir).unwrap();
-        fs::write(claude_dir.join("CLAUDE.md"), "# My Config\nAlways respond in Chinese").unwrap();
+        fs::write(
+            claude_dir.join("CLAUDE.md"),
+            "# My Config\nAlways respond in Chinese",
+        )
+        .unwrap();
         fs::write(
             claude_dir.join("settings.json"),
             r#"{"alwaysThinkingEnabled": true}"#,
@@ -396,7 +399,9 @@ mod tests {
         let mgr = EnvManager::new(paths.clone());
 
         mgr.init().unwrap();
-        let env = mgr.create("omc-full", None, false, Some("OMC environment")).unwrap();
+        let env = mgr
+            .create("omc-full", None, false, Some("OMC environment"))
+            .unwrap();
         assert_eq!(env.name, "omc-full");
         assert_eq!(env.parent_env.as_deref(), Some("default"));
 

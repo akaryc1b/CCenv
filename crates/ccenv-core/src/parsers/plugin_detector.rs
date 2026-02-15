@@ -86,10 +86,7 @@ pub fn default_signatures() -> Vec<PluginSignature> {
                 "hooks/persistent-mode.mjs".to_string(),
             ],
             settings_key: Some("oh-my-claudecode@omc".to_string()),
-            env_vars: vec![
-                "DISABLE_OMC".to_string(),
-                "OMC_SKIP_HOOKS".to_string(),
-            ],
+            env_vars: vec!["DISABLE_OMC".to_string(), "OMC_SKIP_HOOKS".to_string()],
         },
         PluginSignature {
             id: "context7".to_string(),
@@ -191,14 +188,14 @@ fn detect_from_settings(
         }
 
         // Try to match against a known signature
-        let sig = signatures.iter().find(|s| {
-            s.settings_key.as_deref() == Some(key)
-        });
+        let sig = signatures
+            .iter()
+            .find(|s| s.settings_key.as_deref() == Some(key));
 
         let entry = plugins.entry(plugin_id.clone()).or_insert_with(|| {
             let (display_name, plugin_type) = if let Some(s) = sig {
-                let pt = PluginType::from_str(&s.plugin_type)
-                    .unwrap_or(PluginType::DeclarationOnly);
+                let pt =
+                    PluginType::from_str(&s.plugin_type).unwrap_or(PluginType::DeclarationOnly);
                 (s.name.clone(), pt)
             } else {
                 (plugin_id.clone(), PluginType::DeclarationOnly)
@@ -218,8 +215,13 @@ fn detect_from_settings(
             }
         });
 
-        if !entry.detection_sources.contains(&DetectionSource::EnabledPlugins) {
-            entry.detection_sources.push(DetectionSource::EnabledPlugins);
+        if !entry
+            .detection_sources
+            .contains(&DetectionSource::EnabledPlugins)
+        {
+            entry
+                .detection_sources
+                .push(DetectionSource::EnabledPlugins);
         }
         if !entry.settings_keys.contains(key) {
             entry.settings_keys.push(key.clone());
@@ -243,10 +245,7 @@ fn extract_plugin_id_from_key(key: &str) -> String {
 // Source 2: CLAUDE.md markers
 // ---------------------------------------------------------------------------
 
-fn detect_from_claude_md(
-    claude_dir: &Path,
-    plugins: &mut HashMap<String, DetectedPlugin>,
-) {
+fn detect_from_claude_md(claude_dir: &Path, plugins: &mut HashMap<String, DetectedPlugin>) {
     let claude_md_path = claude_dir.join("CLAUDE.md");
     let content = match fs::read_to_string(&claude_md_path) {
         Ok(c) => c,
@@ -260,8 +259,9 @@ fn detect_from_claude_md(
     let doc = claude_md::parse_content(&content, &markers);
 
     for (plugin_id, line_count) in doc.lines_by_plugin() {
-        let entry = plugins.entry(plugin_id.clone()).or_insert_with(|| {
-            DetectedPlugin {
+        let entry = plugins
+            .entry(plugin_id.clone())
+            .or_insert_with(|| DetectedPlugin {
                 plugin_id: plugin_id.clone(),
                 display_name: plugin_id.clone(),
                 plugin_type: PluginType::FileBased,
@@ -273,12 +273,16 @@ fn detect_from_claude_md(
                 commands: Vec::new(),
                 agents: Vec::new(),
                 settings_keys: Vec::new(),
-            }
-        });
+            });
 
         entry.claude_md_lines = line_count;
-        if !entry.detection_sources.contains(&DetectionSource::ClaudeMdMarkers) {
-            entry.detection_sources.push(DetectionSource::ClaudeMdMarkers);
+        if !entry
+            .detection_sources
+            .contains(&DetectionSource::ClaudeMdMarkers)
+        {
+            entry
+                .detection_sources
+                .push(DetectionSource::ClaudeMdMarkers);
         }
     }
 
@@ -328,11 +332,11 @@ fn detect_from_fingerprints(
             continue;
         }
 
-        let plugin_type = PluginType::from_str(&sig.plugin_type)
-            .unwrap_or(PluginType::FileBased);
+        let plugin_type = PluginType::from_str(&sig.plugin_type).unwrap_or(PluginType::FileBased);
 
-        let entry = plugins.entry(sig.id.clone()).or_insert_with(|| {
-            DetectedPlugin {
+        let entry = plugins
+            .entry(sig.id.clone())
+            .or_insert_with(|| DetectedPlugin {
                 plugin_id: sig.id.clone(),
                 display_name: sig.name.clone(),
                 plugin_type,
@@ -344,10 +348,12 @@ fn detect_from_fingerprints(
                 commands: Vec::new(),
                 agents: Vec::new(),
                 settings_keys: Vec::new(),
-            }
-        });
+            });
 
-        if !entry.detection_sources.contains(&DetectionSource::Fingerprints) {
+        if !entry
+            .detection_sources
+            .contains(&DetectionSource::Fingerprints)
+        {
             entry.detection_sources.push(DetectionSource::Fingerprints);
         }
 
@@ -428,7 +434,10 @@ mod tests {
         let ids: Vec<&str> = sigs.iter().map(|s| s.id.as_str()).collect();
         assert!(ids.contains(&"omc"), "Missing omc signature");
         assert!(ids.contains(&"context7"), "Missing context7 signature");
-        assert!(ids.contains(&"frontend-design"), "Missing frontend-design signature");
+        assert!(
+            ids.contains(&"frontend-design"),
+            "Missing frontend-design signature"
+        );
 
         // Verify omc signature details
         let omc = sigs.iter().find(|s| s.id == "omc").unwrap();
@@ -445,8 +454,14 @@ mod tests {
 
     #[test]
     fn test_extract_plugin_id_from_key() {
-        assert_eq!(extract_plugin_id_from_key("oh-my-claudecode@omc"), "oh-my-claudecode");
-        assert_eq!(extract_plugin_id_from_key("context7@claude-plugins-official"), "context7");
+        assert_eq!(
+            extract_plugin_id_from_key("oh-my-claudecode@omc"),
+            "oh-my-claudecode"
+        );
+        assert_eq!(
+            extract_plugin_id_from_key("context7@claude-plugins-official"),
+            "context7"
+        );
         assert_eq!(extract_plugin_id_from_key("bare-plugin"), "bare-plugin");
         assert_eq!(extract_plugin_id_from_key("a@b@c"), "a"); // first @ wins
     }
@@ -483,8 +498,12 @@ mod tests {
 
         // Verify detection source
         let omc = &plugins["oh-my-claudecode"];
-        assert!(omc.detection_sources.contains(&DetectionSource::EnabledPlugins));
-        assert!(omc.settings_keys.contains(&"oh-my-claudecode@omc".to_string()));
+        assert!(omc
+            .detection_sources
+            .contains(&DetectionSource::EnabledPlugins));
+        assert!(omc
+            .settings_keys
+            .contains(&"oh-my-claudecode@omc".to_string()));
 
         // Verify display name from signature
         let ctx7 = &plugins["context7"];
@@ -512,7 +531,9 @@ More user content
 
         assert_eq!(plugins.len(), 1);
         let omc = &plugins["omc"];
-        assert!(omc.detection_sources.contains(&DetectionSource::ClaudeMdMarkers));
+        assert!(omc
+            .detection_sources
+            .contains(&DetectionSource::ClaudeMdMarkers));
         assert!(omc.claude_md_lines > 0);
         assert_eq!(omc.version, Some("4.2.7".to_string()));
     }
@@ -533,7 +554,9 @@ More user content
 
         assert_eq!(plugins.len(), 1);
         let omc = &plugins["omc"];
-        assert!(omc.detection_sources.contains(&DetectionSource::Fingerprints));
+        assert!(omc
+            .detection_sources
+            .contains(&DetectionSource::Fingerprints));
         assert_eq!(omc.display_name, "oh-my-claudecode");
     }
 
@@ -589,11 +612,13 @@ Content
         // is "oh-my-claudecode", while claude_md and fingerprints use "omc".
         // Both entries should exist. Let's verify omc specifically.
         assert!(
-            omc.detection_sources.contains(&DetectionSource::ClaudeMdMarkers),
+            omc.detection_sources
+                .contains(&DetectionSource::ClaudeMdMarkers),
             "Should detect from CLAUDE.md"
         );
         assert!(
-            omc.detection_sources.contains(&DetectionSource::Fingerprints),
+            omc.detection_sources
+                .contains(&DetectionSource::Fingerprints),
             "Should detect from fingerprints"
         );
         assert_eq!(omc.version, Some("4.2.7".to_string()));
@@ -607,9 +632,14 @@ Content
 
         // oh-my-claudecode from settings should also exist
         let omc_settings = detected.iter().find(|p| p.plugin_id == "oh-my-claudecode");
-        assert!(omc_settings.is_some(), "oh-my-claudecode should be detected from settings");
+        assert!(
+            omc_settings.is_some(),
+            "oh-my-claudecode should be detected from settings"
+        );
         let omc_settings = omc_settings.unwrap();
-        assert!(omc_settings.detection_sources.contains(&DetectionSource::EnabledPlugins));
+        assert!(omc_settings
+            .detection_sources
+            .contains(&DetectionSource::EnabledPlugins));
     }
 
     #[test]

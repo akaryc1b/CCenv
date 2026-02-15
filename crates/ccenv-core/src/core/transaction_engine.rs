@@ -152,10 +152,7 @@ impl<'a> TransactionEngine<'a> {
                 }
                 fs::rename(&live_path, &bak_path).map_err(|e| CcenvError::Transaction {
                     phase: "swap".to_string(),
-                    reason: format!(
-                        "Failed to backup {}: {}",
-                        rel_path, e
-                    ),
+                    reason: format!("Failed to backup {}: {}", rel_path, e),
                 })?;
             }
 
@@ -167,10 +164,7 @@ impl<'a> TransactionEngine<'a> {
                 }
                 fs::rename(&staging_path, &live_path).map_err(|e| CcenvError::Transaction {
                     phase: "swap".to_string(),
-                    reason: format!(
-                        "Failed to install {}: {}",
-                        rel_path, e
-                    ),
+                    reason: format!("Failed to install {}: {}", rel_path, e),
                 })?;
             }
 
@@ -186,10 +180,7 @@ impl<'a> TransactionEngine<'a> {
         // Update tx log with final swapped files list
         self.write_tx_log(tx_log)?;
 
-        log::info!(
-            "Swapped {} managed paths",
-            tx_log.files_swapped.len()
-        );
+        log::info!("Swapped {} managed paths", tx_log.files_swapped.len());
         Ok(())
     }
 
@@ -198,12 +189,7 @@ impl<'a> TransactionEngine<'a> {
     /// - Update SQLite active environment
     /// - Validate result
     /// - Cleanup staging and transaction log
-    fn phase_commit(
-        &self,
-        to_env: &str,
-        tx_log: &TransactionLog,
-        db: &Database,
-    ) -> Result<()> {
+    fn phase_commit(&self, to_env: &str, tx_log: &TransactionLog, db: &Database) -> Result<()> {
         log::info!("Transaction COMMIT: activating '{}'", to_env);
 
         // Write commit phase to tx log (so recovery knows swap completed)
@@ -342,18 +328,16 @@ impl<'a> TransactionEngine<'a> {
         // Check settings.json is valid JSON if it exists
         let settings_path = claude_dir.join("settings.json");
         if settings_path.exists() {
-            let content = fs::read_to_string(&settings_path).map_err(|e| {
-                CcenvError::Transaction {
+            let content =
+                fs::read_to_string(&settings_path).map_err(|e| CcenvError::Transaction {
                     phase: "validate".to_string(),
                     reason: format!("Cannot read settings.json: {}", e),
-                }
-            })?;
-            let _: serde_json::Value = serde_json::from_str(&content).map_err(|e| {
-                CcenvError::Transaction {
+                })?;
+            let _: serde_json::Value =
+                serde_json::from_str(&content).map_err(|e| CcenvError::Transaction {
                     phase: "validate".to_string(),
                     reason: format!("settings.json is invalid JSON: {}", e),
-                }
-            })?;
+                })?;
         }
 
         Ok(())
@@ -424,11 +408,7 @@ mod tests {
         // Create mock Claude Code directory with managed files
         fs::create_dir_all(&claude_dir).unwrap();
         fs::write(claude_dir.join("CLAUDE.md"), "# Original Content").unwrap();
-        fs::write(
-            claude_dir.join("settings.json"),
-            r#"{"original": true}"#,
-        )
-        .unwrap();
+        fs::write(claude_dir.join("settings.json"), r#"{"original": true}"#).unwrap();
         fs::create_dir_all(claude_dir.join("hooks")).unwrap();
         fs::write(claude_dir.join("hooks/hook-a.mjs"), "// hook A").unwrap();
 
@@ -438,7 +418,10 @@ mod tests {
         let db = Database::open(&paths).unwrap();
 
         // Create two environments
-        let mut env_a = Environment::new("env-a".to_string(), paths.env_dir("env-a").to_string_lossy().to_string());
+        let mut env_a = Environment::new(
+            "env-a".to_string(),
+            paths.env_dir("env-a").to_string_lossy().to_string(),
+        );
         env_a.is_active = true;
         db.insert_environment(&env_a).unwrap();
         db.set_active_environment("env-a").unwrap();
@@ -448,17 +431,16 @@ mod tests {
         snapshot_managed_files(paths.claude_dir(), &env_a_dir).unwrap();
 
         // Create env-b with different content
-        let env_b = Environment::new("env-b".to_string(), paths.env_dir("env-b").to_string_lossy().to_string());
+        let env_b = Environment::new(
+            "env-b".to_string(),
+            paths.env_dir("env-b").to_string_lossy().to_string(),
+        );
         db.insert_environment(&env_b).unwrap();
 
         let env_b_dir = paths.env_dir("env-b");
         fs::create_dir_all(&env_b_dir).unwrap();
         fs::write(env_b_dir.join("CLAUDE.md"), "# Environment B").unwrap();
-        fs::write(
-            env_b_dir.join("settings.json"),
-            r#"{"env": "b"}"#,
-        )
-        .unwrap();
+        fs::write(env_b_dir.join("settings.json"), r#"{"env": "b"}"#).unwrap();
         fs::create_dir_all(env_b_dir.join("hooks")).unwrap();
         fs::write(env_b_dir.join("hooks/hook-b.mjs"), "// hook B").unwrap();
 

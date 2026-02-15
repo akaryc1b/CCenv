@@ -267,9 +267,7 @@ pub enum EnvCommands {
         description: Option<String>,
     },
     /// Switch environment
-    Use {
-        name: String,
-    },
+    Use { name: String },
     /// List all environments
     #[command(alias = "ls")]
     List,

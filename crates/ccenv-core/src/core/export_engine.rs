@@ -99,9 +99,7 @@ pub fn export_environment(
     let _ = fs::remove_file(&manifest_path);
 
     // Get archive size
-    let archive_size = fs::metadata(output_path)
-        .map(|m| m.len())
-        .unwrap_or(0);
+    let archive_size = fs::metadata(output_path).map(|m| m.len()).unwrap_or(0);
 
     Ok(ExportResult {
         env_name: env_name.to_string(),

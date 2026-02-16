@@ -91,23 +91,29 @@ jobs:
         include:
           - name: macOS-arm64
             os: macos-latest
+            rust_target: aarch64-apple-darwin
             args: --target aarch64-apple-darwin
           - name: macOS-x86_64
             os: macos-latest
+            rust_target: x86_64-apple-darwin
             args: --target x86_64-apple-darwin
           - name: Linux-x86_64
             os: ubuntu-latest
+            rust_target: ""
             args: ""
           - name: Windows-x86_64
             os: windows-latest
+            rust_target: ""
             args: ""
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin
+
+      - name: Add cross-compilation target
+        if: matrix.rust_target != ''
+        run: rustup target add ${{ matrix.rust_target }}
 
       - name: Cache cargo
         uses: actions/cache@v4

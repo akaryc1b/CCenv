@@ -168,12 +168,11 @@ jobs:
         with:
           name: gui-${{ matrix.name }}
           path: |
-            target/release/bundle/**/*.dmg
-            target/release/bundle/**/*.app
-            target/release/bundle/**/*.deb
-            target/release/bundle/**/*.AppImage
-            target/release/bundle/**/*.msi
-            target/release/bundle/**/*.exe
+            target/**/bundle/**/*.dmg
+            target/**/bundle/**/*.deb
+            target/**/bundle/**/*.AppImage
+            target/**/bundle/**/*.msi
+            target/**/bundle/**/*.exe
 
   # ── GitHub Release ───────────────────────────────────────
   release:

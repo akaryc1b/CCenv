@@ -66,7 +66,12 @@ export default function Dashboard() {
           <p className="text-sm text-white/60 mb-1">{t("currentEnv")}</p>
           <p className="text-2xl font-bold">{current?.name ?? "—"}</p>
           {current?.description && (
-            <p className="text-sm text-white/50 mt-1">{current.description}</p>
+            <p className="text-sm text-white/50 mt-1">
+              {current.description ===
+              "Default environment created from current ~/.claude/ configuration"
+                ? t("defaultEnvDescription")
+                : current.description}
+            </p>
           )}
         </GlassCard>
 

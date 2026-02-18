@@ -87,6 +87,18 @@ impl CcenvPaths {
         self.base_dir.join("plugin-signatures.toml")
     }
 
+    // --- Template paths ---
+
+    /// ~/.ccenv/templates/
+    pub fn templates_dir(&self) -> PathBuf {
+        self.base_dir.join("templates")
+    }
+
+    /// ~/.ccenv/templates/<name>/
+    pub fn template_dir(&self, template_name: &str) -> PathBuf {
+        self.templates_dir().join(template_name)
+    }
+
     // --- Environment paths ---
 
     /// ~/.ccenv/envs/
@@ -117,6 +129,7 @@ impl CcenvPaths {
     pub fn ensure_dirs(&self) -> std::io::Result<()> {
         std::fs::create_dir_all(&self.base_dir)?;
         std::fs::create_dir_all(self.envs_dir())?;
+        std::fs::create_dir_all(self.templates_dir())?;
         Ok(())
     }
 

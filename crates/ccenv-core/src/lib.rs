@@ -9,9 +9,12 @@ pub mod parsers;
 pub mod storage;
 pub mod utils;
 
+pub use core::component_manager::ComponentManager;
+pub use core::mcp_manager::{CopyMcpResult, McpManager, McpServerWithStatus};
 pub use core::plugin_manager::PluginManager;
 pub use core::transaction_engine::TransactionEngine;
 pub use models::environment::Environment;
+pub use models::environment::validate_template_name;
 pub use models::managed_paths::{ManagedPath, EXCLUDED_PATHS, MANAGED_PATHS, PASSTHROUGH_PATHS};
 pub use parsers::claude_md;
 pub use storage::database::Database;

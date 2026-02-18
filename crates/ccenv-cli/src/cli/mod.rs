@@ -1,5 +1,7 @@
 pub mod advanced_commands;
+pub mod component_commands;
 pub mod env_commands;
+pub mod mcp_commands;
 pub mod md_commands;
 pub mod plugin_commands;
 pub mod project_commands;
@@ -165,6 +167,14 @@ pub enum Commands {
     /// Project-level .claude/ environment management
     #[command(subcommand)]
     Project(ProjectCommands),
+
+    /// Component management commands (environment-level hooks, skills, commands, agents)
+    #[command(subcommand)]
+    Component(ComponentCommands),
+
+    /// MCP server management
+    #[command(subcommand)]
+    Mcp(McpCommands),
 }
 
 /// CLAUDE.md subcommands
@@ -251,6 +261,41 @@ pub enum ProjectCommands {
     Status,
 }
 
+/// Component subcommands
+#[derive(Subcommand)]
+pub enum ComponentCommands {
+    /// List all components in an environment
+    #[command(alias = "ls")]
+    List {
+        /// Environment name (defaults to active environment)
+        #[arg(short, long)]
+        env: Option<String>,
+    },
+    /// Copy components between environments
+    Copy {
+        /// Source environment name
+        from: String,
+        /// Target environment name
+        to: String,
+        /// Components to copy (format: type/name, e.g., hooks/my-hook.mjs skills/my-skill)
+        #[arg(required = true, num_args = 1..)]
+        components: Vec<String>,
+        /// Overwrite existing components in target
+        #[arg(long)]
+        overwrite: bool,
+    },
+    /// Enable a component
+    Enable {
+        /// Component path (format: type/name, e.g., hooks/keyword-detector.mjs)
+        path: String,
+    },
+    /// Disable a component
+    Disable {
+        /// Component path (format: type/name, e.g., hooks/keyword-detector.mjs)
+        path: String,
+    },
+}
+
 /// Environment subcommands (accessible via `ccenv env <cmd>`)
 #[derive(Subcommand)]
 pub enum EnvCommands {
@@ -283,4 +328,39 @@ pub enum EnvCommands {
     },
     /// Snapshot current state
     Snapshot,
+}
+
+/// MCP server subcommands
+#[derive(Subcommand)]
+pub enum McpCommands {
+    /// List MCP servers in current environment
+    #[command(alias = "ls")]
+    List,
+    /// Enable an MCP server
+    Enable {
+        /// MCP server name
+        name: String,
+    },
+    /// Disable an MCP server
+    Disable {
+        /// MCP server name
+        name: String,
+    },
+    /// Copy MCP servers between environments
+    Copy {
+        /// Server name(s) to copy (or use --all)
+        names: Vec<String>,
+        /// Copy all MCP servers
+        #[arg(long)]
+        all: bool,
+        /// Source environment name
+        #[arg(long)]
+        from: String,
+        /// Target environment name
+        #[arg(long)]
+        to: String,
+        /// Overwrite existing servers in target
+        #[arg(long)]
+        overwrite: bool,
+    },
 }

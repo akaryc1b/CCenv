@@ -1,5 +1,6 @@
 // Display formatting for CLI output
 
+use ccenv_core::core::component_manager::{CopyComponentsResult, EnvironmentComponents};
 use ccenv_core::core::plugin_manager::PluginInfo;
 use ccenv_core::models::environment::Environment;
 use ccenv_core::storage::database::PluginRecord;
@@ -174,5 +175,96 @@ fn format_status(status: &str) -> String {
         "disabled" => "disabled".red().to_string(),
         "detected" => "detected".yellow().to_string(),
         other => other.to_string(),
+    }
+}
+
+/// Print component list for an environment
+pub fn print_component_list(components: &EnvironmentComponents) {
+    println!(
+        "\n{}",
+        format!("Components in '{}'", components.env_name)
+            .bold()
+            .underline()
+    );
+
+    let sections: [(&str, &[ccenv_core::core::component_manager::ComponentEntry]); 4] = [
+        ("Hooks", &components.hooks),
+        ("Skills", &components.skills),
+        ("Commands", &components.commands),
+        ("Agents", &components.agents),
+    ];
+
+    let mut total = 0;
+    for (title, items) in &sections {
+        if items.is_empty() {
+            continue;
+        }
+        total += items.len();
+        println!("\n  {} ({})", title.underline(), items.len());
+        for item in *items {
+            let passthrough_tag = if item.is_passthrough {
+                " [passthrough]".yellow().to_string()
+            } else {
+                String::new()
+            };
+            let disabled_tag = if item.is_disabled {
+                " [disabled]".red().to_string()
+            } else {
+                String::new()
+            };
+            println!(
+                "    {} {}{}{}",
+                "•".dimmed(),
+                item.name,
+                passthrough_tag,
+                disabled_tag
+            );
+        }
+    }
+
+    if total == 0 {
+        println!("\n  {}", "No components found.".dimmed());
+    }
+
+    println!("\n{} component(s) total\n", total.to_string().bold());
+}
+
+/// Print copy components result
+pub fn print_copy_result(from: &str, to: &str, result: &CopyComponentsResult) {
+    if !result.copied.is_empty() {
+        print_success(&format!(
+            "Copied {} component(s) from '{}' to '{}'",
+            result.copied.len(),
+            from,
+            to
+        ));
+        for path in &result.copied {
+            println!("    {} {}", "✓".green(), path);
+        }
+    }
+
+    if !result.skipped.is_empty() {
+        print_info(&format!(
+            "{} component(s) skipped (already exist, use --overwrite)",
+            result.skipped.len()
+        ));
+        for path in &result.skipped {
+            println!("    {} {}", "→".dimmed(), path);
+        }
+    }
+
+    if !result.failed.is_empty() {
+        eprintln!(
+            "{} {} component(s) failed:",
+            "✗".red().bold(),
+            result.failed.len()
+        );
+        for (path, reason) in &result.failed {
+            eprintln!("    {} {}: {}", "✗".red(), path, reason);
+        }
+    }
+
+    if result.copied.is_empty() && result.skipped.is_empty() && result.failed.is_empty() {
+        print_info("No components matched.");
     }
 }

@@ -53,25 +53,49 @@ impl Environment {
 
 /// Validates an environment name
 pub fn validate_env_name(name: &str) -> Result<(), String> {
+    validate_name(name, "Environment")
+}
+
+/// Validates a template name, with additional builtin name protection
+pub fn validate_template_name(name: &str) -> Result<(), String> {
+    validate_name(name, "Template")?;
+
+    // Disallow builtin template names
+    const BUILTIN_NAMES: &[&str] = &["minimal", "developer", "clean"];
+    if BUILTIN_NAMES.contains(&name) {
+        return Err(format!(
+            "Name '{}' is reserved for a builtin template. Choose a different name",
+            name
+        ));
+    }
+
+    Ok(())
+}
+
+/// Shared name validation logic for environments and templates
+fn validate_name(name: &str, entity: &str) -> Result<(), String> {
     if name.is_empty() {
-        return Err("Environment name cannot be empty".to_string());
+        return Err(format!("{} name cannot be empty", entity));
     }
     if name.len() > 64 {
-        return Err("Environment name must be 64 characters or less".to_string());
+        return Err(format!("{} name must be 64 characters or less", entity));
     }
     // Only allow alphanumeric, hyphens, underscores
     if !name
         .chars()
         .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
     {
-        return Err(
-            "Environment name can only contain alphanumeric characters, hyphens, and underscores"
-                .to_string(),
-        );
+        return Err(format!(
+            "{} name can only contain alphanumeric characters, hyphens, and underscores",
+            entity
+        ));
     }
     // Cannot start with a hyphen or underscore
     if name.starts_with('-') || name.starts_with('_') {
-        return Err("Environment name cannot start with a hyphen or underscore".to_string());
+        return Err(format!(
+            "{} name cannot start with a hyphen or underscore",
+            entity
+        ));
     }
     Ok(())
 }
@@ -97,5 +121,18 @@ mod tests {
         assert!(validate_env_name("-bad").is_err());
         assert!(validate_env_name("has spaces").is_err());
         assert!(validate_env_name("has.dots").is_err());
+    }
+
+    #[test]
+    fn test_validate_template_name() {
+        assert!(validate_template_name("my-template").is_ok());
+        assert!(validate_template_name("custom_tpl").is_ok());
+        assert!(validate_template_name("").is_err());
+        assert!(validate_template_name("-bad").is_err());
+        assert!(validate_template_name("has spaces").is_err());
+        // Builtin names should be rejected
+        assert!(validate_template_name("minimal").is_err());
+        assert!(validate_template_name("developer").is_err());
+        assert!(validate_template_name("clean").is_err());
     }
 }

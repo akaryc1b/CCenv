@@ -28,7 +28,10 @@
     "scan": "扫描",
     "backup": "备份",
     "restore": "恢复",
-    "snapshot": "快照"
+    "snapshot": "快照",
+    "edit": "编辑",
+    "save": "保存",
+    "clone": "克隆"
   },
   "status": {
     "active": "活跃",

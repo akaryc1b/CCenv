@@ -62,9 +62,14 @@ export default function Environments() {
     empty?: boolean,
     description?: string
   ) => {
-    const env = await create(name, from, empty, description);
-    addToast(t("created", { name }), "success");
-    return env;
+    try {
+      const env = await create(name, from, empty, description);
+      addToast(t("created", { name }), "success");
+      return env;
+    } catch (e: unknown) {
+      addToast(extractErrorMessage(e), "error");
+      throw e;
+    }
   };
 
   const handleSnapshot = async () => {

@@ -18,5 +18,6 @@
   "manageEnvs": "管理环境",
   "viewPlugins": "查看插件",
   "runHealthCheck": "运行健康检查",
-  "environments": "环境列表"
+  "environments": "环境列表",
+  "defaultEnvDescription": "从当前 ~/.claude/ 配置创建的默认环境"
 }

@@ -28,7 +28,10 @@
     "scan": "Scan",
     "backup": "Backup",
     "restore": "Restore",
-    "snapshot": "Snapshot"
+    "snapshot": "Snapshot",
+    "edit": "Edit",
+    "save": "Save",
+    "clone": "Clone"
   },
   "status": {
     "active": "Active",

@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "com.ccenv.desktop",
   "build": {
-    "beforeDevCommand": "",
+    "beforeDevCommand": { "script": "pnpm dev", "cwd": "frontend" },
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "",
+    "beforeBuildCommand": { "script": "pnpm build", "cwd": "frontend" },
     "frontendDist": "frontend/dist"
   },
   "app": {

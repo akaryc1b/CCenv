@@ -171,6 +171,12 @@ impl<'a> TransactionEngine<'a> {
             // Track swapped file
             tx_log.files_swapped.push(rel_path.to_string());
 
+            // After swapping settings.json, merge env vars from old into new.
+            // This preserves API keys and other credentials across environment switches.
+            if rel_path == "settings.json" && bak_path.exists() && live_path.exists() {
+                self.merge_settings_env(&bak_path, &live_path)?;
+            }
+
             // Step 3: Remove .bak (non-critical, failure here is OK)
             if bak_path.exists() {
                 let _ = remove_path(&bak_path);
@@ -314,6 +320,60 @@ impl<'a> TransactionEngine<'a> {
     }
 
     // --- Internal helpers ---
+
+    /// Merge env vars from the previous settings.json (bak) into the new one (live).
+    /// Preserves API keys and credentials that exist in the old but not the new settings.
+    /// New environment's env vars take precedence for keys that exist in both.
+    fn merge_settings_env(&self, bak_path: &Path, live_path: &Path) -> Result<()> {
+        let old_content = match fs::read_to_string(bak_path) {
+            Ok(c) => c,
+            Err(_) => return Ok(()),
+        };
+        let new_content = match fs::read_to_string(live_path) {
+            Ok(c) => c,
+            Err(_) => return Ok(()),
+        };
+
+        let old_json: serde_json::Value =
+            serde_json::from_str(&old_content).unwrap_or_default();
+        let mut new_json: serde_json::Value =
+            serde_json::from_str(&new_content).unwrap_or_default();
+
+        let old_env = match old_json.get("env").and_then(|v| v.as_object()) {
+            Some(env) if !env.is_empty() => env,
+            _ => return Ok(()), // No env vars to carry forward
+        };
+
+        let new_obj = match new_json.as_object_mut() {
+            Some(obj) => obj,
+            None => return Ok(()),
+        };
+
+        if !new_obj.contains_key("env") {
+            new_obj.insert(
+                "env".to_string(),
+                serde_json::Value::Object(serde_json::Map::new()),
+            );
+        }
+
+        if let Some(new_env) = new_obj.get_mut("env").and_then(|v| v.as_object_mut()) {
+            let mut merged_count = 0;
+            for (key, value) in old_env {
+                if !new_env.contains_key(key) {
+                    log::info!("Preserving env var '{}' from previous environment", key);
+                    new_env.insert(key.clone(), value.clone());
+                    merged_count += 1;
+                }
+            }
+            if merged_count > 0 {
+                let merged = serde_json::to_string_pretty(&new_json)?;
+                fs::write(live_path, merged)?;
+                log::info!("Merged {} env vars from previous settings", merged_count);
+            }
+        }
+
+        Ok(())
+    }
 
     fn write_tx_log(&self, log: &TransactionLog) -> Result<()> {
         let content = serde_json::to_string_pretty(log)?;
@@ -558,5 +618,141 @@ mod tests {
 
         assert!(!engine.has_pending_transaction());
         engine.recover().unwrap(); // Should be a no-op
+    }
+
+    #[test]
+    fn test_switch_preserves_env_vars() {
+        let (_tmp, paths, db) = setup_test_env();
+
+        // Set up env-a with API keys in settings.json
+        let env_a_dir = paths.env_dir("env-a");
+        fs::write(
+            env_a_dir.join("settings.json"),
+            r#"{
+  "enabledPlugins": {"plugin-a": true},
+  "env": {
+    "ANTHROPIC_AUTH_TOKEN": "sk-ant-secret",
+    "OPENAI_API_KEY": "sk-openai-secret",
+    "MY_CUSTOM_VAR": "custom-value"
+  }
+}"#,
+        )
+        .unwrap();
+
+        // Also write to live ~/.claude/ so snapshot picks it up
+        fs::write(
+            paths.claude_dir().join("settings.json"),
+            r#"{
+  "enabledPlugins": {"plugin-a": true},
+  "env": {
+    "ANTHROPIC_AUTH_TOKEN": "sk-ant-secret",
+    "OPENAI_API_KEY": "sk-openai-secret",
+    "MY_CUSTOM_VAR": "custom-value"
+  }
+}"#,
+        )
+        .unwrap();
+
+        // env-b has different plugins but no env vars
+        let env_b_dir = paths.env_dir("env-b");
+        fs::write(
+            env_b_dir.join("settings.json"),
+            r#"{
+  "enabledPlugins": {"plugin-b": true},
+  "env": {
+    "ENV_B_VAR": "b-value"
+  }
+}"#,
+        )
+        .unwrap();
+
+        let engine = TransactionEngine::new(&paths);
+        engine.switch("env-a", "env-b", &db).unwrap();
+
+        // Read the resulting settings.json
+        let result =
+            fs::read_to_string(paths.claude_dir().join("settings.json")).unwrap();
+        let json: serde_json::Value = serde_json::from_str(&result).unwrap();
+
+        // env-b's own env var should be present
+        assert_eq!(
+            json["env"]["ENV_B_VAR"].as_str(),
+            Some("b-value"),
+            "Target env's own vars should be present"
+        );
+
+        // env-a's env vars should be carried forward (not in env-b)
+        assert_eq!(
+            json["env"]["ANTHROPIC_AUTH_TOKEN"].as_str(),
+            Some("sk-ant-secret"),
+            "API key should be preserved from source env"
+        );
+        assert_eq!(
+            json["env"]["OPENAI_API_KEY"].as_str(),
+            Some("sk-openai-secret"),
+            "OpenAI key should be preserved from source env"
+        );
+        assert_eq!(
+            json["env"]["MY_CUSTOM_VAR"].as_str(),
+            Some("custom-value"),
+            "Custom env vars should be preserved"
+        );
+
+        // env-b's plugins should be active (not env-a's)
+        assert_eq!(
+            json["enabledPlugins"]["plugin-b"].as_bool(),
+            Some(true),
+            "Target env's plugins should be used"
+        );
+        assert!(
+            json["enabledPlugins"].get("plugin-a").is_none(),
+            "Source env's plugins should NOT carry over"
+        );
+    }
+
+    #[test]
+    fn test_switch_target_env_vars_take_precedence() {
+        let (_tmp, paths, db) = setup_test_env();
+
+        // env-a has an env var
+        let env_a_dir = paths.env_dir("env-a");
+        fs::write(
+            env_a_dir.join("settings.json"),
+            r#"{"env": {"SHARED_VAR": "old-value", "ONLY_A": "a"}}"#,
+        )
+        .unwrap();
+        fs::write(
+            paths.claude_dir().join("settings.json"),
+            r#"{"env": {"SHARED_VAR": "old-value", "ONLY_A": "a"}}"#,
+        )
+        .unwrap();
+
+        // env-b has the same key with different value
+        let env_b_dir = paths.env_dir("env-b");
+        fs::write(
+            env_b_dir.join("settings.json"),
+            r#"{"env": {"SHARED_VAR": "new-value"}}"#,
+        )
+        .unwrap();
+
+        let engine = TransactionEngine::new(&paths);
+        engine.switch("env-a", "env-b", &db).unwrap();
+
+        let result =
+            fs::read_to_string(paths.claude_dir().join("settings.json")).unwrap();
+        let json: serde_json::Value = serde_json::from_str(&result).unwrap();
+
+        // Target env's value wins for shared keys
+        assert_eq!(
+            json["env"]["SHARED_VAR"].as_str(),
+            Some("new-value"),
+            "Target env vars should take precedence"
+        );
+        // Source-only var carried forward
+        assert_eq!(
+            json["env"]["ONLY_A"].as_str(),
+            Some("a"),
+            "Source-only env vars should be preserved"
+        );
     }
 }

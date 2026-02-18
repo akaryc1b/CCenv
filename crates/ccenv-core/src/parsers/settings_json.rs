@@ -196,6 +196,60 @@ impl SettingsDocument {
         }
     }
 
+    /// Get disabled MCP server names from settings.
+    pub fn disabled_mcp_servers(&self) -> Vec<String> {
+        self.raw
+            .get("disabledMcpjsonServers")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Check if a specific MCP server is disabled.
+    pub fn is_mcp_server_disabled(&self, name: &str) -> bool {
+        self.disabled_mcp_servers().iter().any(|n| n == name)
+    }
+
+    /// Disable an MCP server by adding to disabledMcpjsonServers array.
+    pub fn disable_mcp_server(&mut self, name: &str) {
+        let obj = self
+            .raw
+            .as_object_mut()
+            .expect("settings.json root must be an object");
+
+        if !obj.contains_key("disabledMcpjsonServers") {
+            obj.insert(
+                "disabledMcpjsonServers".to_string(),
+                serde_json::Value::Array(Vec::new()),
+            );
+        }
+
+        if let Some(arr) = obj
+            .get_mut("disabledMcpjsonServers")
+            .and_then(|v| v.as_array_mut())
+        {
+            let name_val = serde_json::Value::String(name.to_string());
+            if !arr.contains(&name_val) {
+                arr.push(name_val);
+            }
+        }
+    }
+
+    /// Enable an MCP server by removing from disabledMcpjsonServers array.
+    pub fn enable_mcp_server(&mut self, name: &str) {
+        if let Some(arr) = self
+            .raw
+            .get_mut("disabledMcpjsonServers")
+            .and_then(|v| v.as_array_mut())
+        {
+            arr.retain(|v| v.as_str() != Some(name));
+        }
+    }
+
     /// Serialize back to pretty JSON string.
     pub fn to_json_string(&self) -> String {
         serde_json::to_string_pretty(&self.raw).expect("failed to serialize settings JSON")

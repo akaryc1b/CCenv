@@ -136,10 +136,16 @@ pub fn scan_plugins(claude_dir: &Path) -> Vec<DetectedPlugin> {
     // Source 3: Known fingerprints
     detect_from_fingerprints(claude_dir, &signatures, &mut plugins);
 
-    // Enrich file-based plugins with directory listings
+    // Source 4: plugin.json from plugins/cache/
+    detect_from_plugin_json(claude_dir, &signatures, &mut plugins);
+
+    // Enrich file-based plugins with known_files from signatures only.
+    // NOTE: We intentionally do NOT scan directory contents here.
+    // Components (hooks, skills, commands, agents) are environment-level
+    // resources — use ComponentManager for full directory listings.
     for plugin in plugins.values_mut() {
         if plugin.plugin_type == PluginType::FileBased {
-            enrich_with_directory_contents(claude_dir, plugin);
+            enrich_with_known_files(claude_dir, plugin, &signatures);
         }
     }
 
@@ -181,7 +187,6 @@ fn detect_from_settings(
 
     for (key, value) in enabled {
         // key format: "plugin-name@org" or "oh-my-claudecode@omc"
-        let plugin_id = extract_plugin_id_from_key(key);
         let is_enabled = value.as_bool().unwrap_or(false);
         if !is_enabled {
             continue;
@@ -191,6 +196,14 @@ fn detect_from_settings(
         let sig = signatures
             .iter()
             .find(|s| s.settings_key.as_deref() == Some(key));
+
+        // Normalize plugin_id: use signature's canonical id when matched,
+        // fall back to extracting from the settings key.
+        let plugin_id = if let Some(s) = sig {
+            s.id.clone()
+        } else {
+            extract_plugin_id_from_key(key)
+        };
 
         let entry = plugins.entry(plugin_id.clone()).or_insert_with(|| {
             let (display_name, plugin_type) = if let Some(s) = sig {
@@ -365,18 +378,196 @@ fn detect_from_fingerprints(
 }
 
 // ---------------------------------------------------------------------------
+// Source 4: plugin.json from plugins/cache/
+// ---------------------------------------------------------------------------
+
+/// Normalize a plugin name to its canonical plugin_id using known signatures.
+///
+/// If the name matches the prefix of a signature's `settings_key` (e.g.
+/// "oh-my-claudecode" matches "oh-my-claudecode@omc"), use `sig.id` ("omc").
+/// Otherwise return the name as-is.
+fn normalize_plugin_id(name: &str, signatures: &[PluginSignature]) -> String {
+    for sig in signatures {
+        if let Some(ref sk) = sig.settings_key {
+            if sk.starts_with(name) && sk[name.len()..].starts_with('@') {
+                return sig.id.clone();
+            }
+        }
+    }
+    name.to_string()
+}
+
+/// Scan `~/.claude/plugins/cache/` for `.claude-plugin/plugin.json` files.
+///
+/// Directory structure:
+/// ```text
+/// plugins/cache/{org}/{plugin-name}/{version}/.claude-plugin/plugin.json
+/// ```
+///
+/// Note: version directory name may be a commit hash (not semver).
+/// The `version` field inside plugin.json is preferred when available.
+/// Some plugin directories may lack `.claude-plugin/plugin.json` entirely.
+fn detect_from_plugin_json(
+    claude_dir: &Path,
+    signatures: &[PluginSignature],
+    plugins: &mut HashMap<String, DetectedPlugin>,
+) {
+    let cache_dir = claude_dir.join("plugins").join("cache");
+    if !cache_dir.is_dir() {
+        return;
+    }
+
+    // Iterate: org -> plugin_name -> version -> .claude-plugin/plugin.json
+    let org_entries = match fs::read_dir(&cache_dir) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+
+    for org_entry in org_entries.flatten() {
+        if !org_entry.path().is_dir() {
+            continue;
+        }
+
+        let plugin_name_entries = match fs::read_dir(org_entry.path()) {
+            Ok(e) => e,
+            Err(_) => continue,
+        };
+
+        for plugin_name_entry in plugin_name_entries.flatten() {
+            if !plugin_name_entry.path().is_dir() {
+                continue;
+            }
+
+            let version_entries = match fs::read_dir(plugin_name_entry.path()) {
+                Ok(e) => e,
+                Err(_) => continue,
+            };
+
+            // Take the latest version directory (sorted alphabetically for determinism)
+            let mut version_dirs: Vec<std::path::PathBuf> = Vec::new();
+            for version_entry in version_entries.flatten() {
+                if version_entry.path().is_dir() {
+                    version_dirs.push(version_entry.path());
+                }
+            }
+            version_dirs.sort();
+
+            let version_dir = match version_dirs.last() {
+                Some(d) => d,
+                None => continue,
+            };
+
+            let plugin_json_path = version_dir
+                .join(".claude-plugin")
+                .join("plugin.json");
+
+            if !plugin_json_path.is_file() {
+                continue;
+            }
+
+            let content = match fs::read_to_string(&plugin_json_path) {
+                Ok(c) => c,
+                Err(_) => continue,
+            };
+
+            let json: serde_json::Value = match serde_json::from_str(&content) {
+                Ok(v) => v,
+                Err(_) => continue,
+            };
+
+            let name = match json.get("name").and_then(|v| v.as_str()) {
+                Some(n) => n.to_string(),
+                None => continue,
+            };
+
+            let version = json.get("version").and_then(|v| v.as_str()).map(|s| s.to_string());
+            let _description = json
+                .get("description")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+
+            // Normalize plugin_id using signature table
+            let plugin_id = normalize_plugin_id(&name, signatures);
+
+            let entry = plugins.entry(plugin_id.clone()).or_insert_with(|| {
+                DetectedPlugin {
+                    plugin_id: plugin_id.clone(),
+                    display_name: name.clone(),
+                    plugin_type: PluginType::FileBased,
+                    version: None,
+                    detection_sources: Vec::new(),
+                    claude_md_lines: 0,
+                    hooks: Vec::new(),
+                    skills: Vec::new(),
+                    commands: Vec::new(),
+                    agents: Vec::new(),
+                    settings_keys: Vec::new(),
+                }
+            });
+
+            if !entry
+                .detection_sources
+                .contains(&DetectionSource::PluginJson)
+            {
+                entry.detection_sources.push(DetectionSource::PluginJson);
+            }
+
+            // Update version if found in plugin.json and not yet set
+            if entry.version.is_none() {
+                if let Some(ref v) = version {
+                    entry.version = Some(v.clone());
+                }
+            }
+
+            // Update display name if it was a placeholder
+            if entry.display_name == entry.plugin_id {
+                entry.display_name = name;
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Directory enrichment
 // ---------------------------------------------------------------------------
 
-/// Populate hooks, skills, commands, and agents lists by scanning directories
-fn enrich_with_directory_contents(claude_dir: &Path, plugin: &mut DetectedPlugin) {
-    plugin.hooks = list_files_in_dir(&claude_dir.join("hooks"));
-    plugin.skills = list_subdirs(&claude_dir.join("skills"));
-    plugin.commands = list_subdirs(&claude_dir.join("commands"));
-    plugin.agents = list_subdirs(&claude_dir.join("agents"));
+/// Populate hooks, skills, commands, and agents lists using only signature-matched known_files.
+///
+/// Unlike the previous `enrich_with_directory_contents` which assigned ALL directory
+/// contents to EVERY file-based plugin, this function only attributes files that are
+/// explicitly listed in the plugin's signature `known_files` and verified to exist on disk.
+///
+/// Components (hooks, skills, commands, agents) are environment-level shared namespaces.
+/// Use `ComponentManager::list_components()` for full directory listings.
+fn enrich_with_known_files(
+    claude_dir: &Path,
+    plugin: &mut DetectedPlugin,
+    signatures: &[PluginSignature],
+) {
+    let sig = match signatures.iter().find(|s| s.id == plugin.plugin_id) {
+        Some(s) => s,
+        None => return, // No signature → no known_files to attribute
+    };
+
+    for known_file in &sig.known_files {
+        if !claude_dir.join(known_file).exists() {
+            continue;
+        }
+        // Categorize by prefix: "hooks/...", "skills/...", "commands/...", "agents/..."
+        if let Some(name) = known_file.strip_prefix("hooks/") {
+            plugin.hooks.push(name.to_string());
+        } else if let Some(name) = known_file.strip_prefix("skills/") {
+            plugin.skills.push(name.to_string());
+        } else if let Some(name) = known_file.strip_prefix("commands/") {
+            plugin.commands.push(name.to_string());
+        } else if let Some(name) = known_file.strip_prefix("agents/") {
+            plugin.agents.push(name.to_string());
+        }
+    }
 }
 
-/// List file names in a directory (non-recursive)
+/// List file names in a directory (non-recursive, used by tests)
+#[cfg(test)]
 fn list_files_in_dir(dir: &Path) -> Vec<String> {
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
@@ -396,7 +587,8 @@ fn list_files_in_dir(dir: &Path) -> Vec<String> {
     files
 }
 
-/// List subdirectory names in a directory (non-recursive)
+/// List subdirectory names in a directory (non-recursive, used by tests)
+#[cfg(test)]
 fn list_subdirs(dir: &Path) -> Vec<String> {
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
@@ -490,14 +682,14 @@ mod tests {
 
         // Two enabled plugins detected
         assert_eq!(plugins.len(), 2);
-        assert!(plugins.contains_key("oh-my-claudecode"));
+        assert!(plugins.contains_key("omc"));
         assert!(plugins.contains_key("context7"));
 
         // Disabled plugin should not appear
         assert!(!plugins.contains_key("disabled-plugin"));
 
-        // Verify detection source
-        let omc = &plugins["oh-my-claudecode"];
+        // Verify detection source — "oh-my-claudecode@omc" normalizes to "omc"
+        let omc = &plugins["omc"];
         assert!(omc
             .detection_sources
             .contains(&DetectionSource::EnabledPlugins));
@@ -608,9 +800,13 @@ Content
         assert!(omc.is_some(), "omc should be detected");
         let omc = omc.unwrap();
 
-        // Note: settings key is "oh-my-claudecode@omc" so plugin_id from settings
-        // is "oh-my-claudecode", while claude_md and fingerprints use "omc".
-        // Both entries should exist. Let's verify omc specifically.
+        // After normalization fix, settings key "oh-my-claudecode@omc" maps to
+        // plugin_id "omc", so all three detection sources merge into one entry.
+        assert!(
+            omc.detection_sources
+                .contains(&DetectionSource::EnabledPlugins),
+            "Should detect from settings.json"
+        );
         assert!(
             omc.detection_sources
                 .contains(&DetectionSource::ClaudeMdMarkers),
@@ -624,22 +820,21 @@ Content
         assert_eq!(omc.version, Some("4.2.7".to_string()));
         assert!(omc.claude_md_lines > 0);
 
-        // File-based enrichment
-        assert!(omc.hooks.len() >= 2, "Should find hook files");
-        assert!(omc.skills.len() >= 2, "Should find skill dirs");
-        assert!(omc.commands.len() >= 1, "Should find command dirs");
-        assert!(omc.agents.len() >= 1, "Should find agent dirs");
+        // File-based enrichment — now only known_files from signatures
+        assert_eq!(omc.hooks.len(), 2, "Should find known hook files from signature");
+        assert!(omc.hooks.contains(&"keyword-detector.mjs".to_string()));
+        assert!(omc.hooks.contains(&"persistent-mode.mjs".to_string()));
+        // Skills/commands/agents are NOT in omc's known_files, so remain empty
+        assert!(omc.skills.is_empty(), "No skills in omc known_files");
+        assert!(omc.commands.is_empty(), "No commands in omc known_files");
+        assert!(omc.agents.is_empty(), "No agents in omc known_files");
 
-        // oh-my-claudecode from settings should also exist
-        let omc_settings = detected.iter().find(|p| p.plugin_id == "oh-my-claudecode");
+        // No separate "oh-my-claudecode" entry should exist — it merged into "omc"
+        let omc_legacy = detected.iter().find(|p| p.plugin_id == "oh-my-claudecode");
         assert!(
-            omc_settings.is_some(),
-            "oh-my-claudecode should be detected from settings"
+            omc_legacy.is_none(),
+            "oh-my-claudecode should not exist as separate entry after normalization"
         );
-        let omc_settings = omc_settings.unwrap();
-        assert!(omc_settings
-            .detection_sources
-            .contains(&DetectionSource::EnabledPlugins));
     }
 
     #[test]
@@ -685,5 +880,153 @@ Content
 
         let dirs = list_subdirs(&dir);
         assert_eq!(dirs, vec!["alpha", "beta"]);
+    }
+
+    #[test]
+    fn test_enrich_with_known_files_multi_plugin_mutual_exclusion() {
+        let tmp = TempDir::new().unwrap();
+        let claude_dir = tmp.path();
+
+        // Create hooks from multiple plugins
+        let hooks_dir = claude_dir.join("hooks");
+        fs::create_dir_all(&hooks_dir).unwrap();
+        fs::write(hooks_dir.join("keyword-detector.mjs"), "// omc hook").unwrap();
+        fs::write(hooks_dir.join("persistent-mode.mjs"), "// omc hook").unwrap();
+        fs::write(hooks_dir.join("other-hook.mjs"), "// other plugin hook").unwrap();
+
+        // Create two file_based plugins with distinct known_files
+        let signatures = vec![
+            PluginSignature {
+                id: "omc".to_string(),
+                name: "oh-my-claudecode".to_string(),
+                plugin_type: "file_based".to_string(),
+                claude_md_marker: Some("<!-- OMC:START -->".to_string()),
+                known_files: vec![
+                    "hooks/keyword-detector.mjs".to_string(),
+                    "hooks/persistent-mode.mjs".to_string(),
+                ],
+                settings_key: Some("oh-my-claudecode@omc".to_string()),
+                env_vars: vec![],
+            },
+            PluginSignature {
+                id: "other".to_string(),
+                name: "other-plugin".to_string(),
+                plugin_type: "file_based".to_string(),
+                claude_md_marker: None,
+                known_files: vec!["hooks/other-hook.mjs".to_string()],
+                settings_key: Some("other-plugin@org".to_string()),
+                env_vars: vec![],
+            },
+        ];
+
+        let mut omc_plugin = DetectedPlugin {
+            plugin_id: "omc".to_string(),
+            display_name: "oh-my-claudecode".to_string(),
+            plugin_type: PluginType::FileBased,
+            version: None,
+            detection_sources: vec![],
+            claude_md_lines: 0,
+            hooks: Vec::new(),
+            skills: Vec::new(),
+            commands: Vec::new(),
+            agents: Vec::new(),
+            settings_keys: Vec::new(),
+        };
+
+        let mut other_plugin = DetectedPlugin {
+            plugin_id: "other".to_string(),
+            display_name: "other-plugin".to_string(),
+            plugin_type: PluginType::FileBased,
+            version: None,
+            detection_sources: vec![],
+            claude_md_lines: 0,
+            hooks: Vec::new(),
+            skills: Vec::new(),
+            commands: Vec::new(),
+            agents: Vec::new(),
+            settings_keys: Vec::new(),
+        };
+
+        enrich_with_known_files(claude_dir, &mut omc_plugin, &signatures);
+        enrich_with_known_files(claude_dir, &mut other_plugin, &signatures);
+
+        // omc gets ONLY its known hooks, NOT other-hook.mjs
+        assert_eq!(omc_plugin.hooks.len(), 2);
+        assert!(omc_plugin.hooks.contains(&"keyword-detector.mjs".to_string()));
+        assert!(omc_plugin.hooks.contains(&"persistent-mode.mjs".to_string()));
+        assert!(!omc_plugin.hooks.contains(&"other-hook.mjs".to_string()));
+
+        // other gets ONLY its known hook, NOT omc hooks
+        assert_eq!(other_plugin.hooks.len(), 1);
+        assert!(other_plugin.hooks.contains(&"other-hook.mjs".to_string()));
+        assert!(!other_plugin.hooks.contains(&"keyword-detector.mjs".to_string()));
+    }
+
+    #[test]
+    fn test_normalize_plugin_id() {
+        let sigs = default_signatures();
+
+        // "oh-my-claudecode" matches settings_key "oh-my-claudecode@omc" → "omc"
+        assert_eq!(normalize_plugin_id("oh-my-claudecode", &sigs), "omc");
+
+        // "context7" matches settings_key "context7@claude-plugins-official" → "context7"
+        assert_eq!(normalize_plugin_id("context7", &sigs), "context7");
+
+        // Unknown name falls through unchanged
+        assert_eq!(normalize_plugin_id("some-unknown-plugin", &sigs), "some-unknown-plugin");
+    }
+
+    #[test]
+    fn test_detect_from_plugin_json() {
+        let tmp = TempDir::new().unwrap();
+        let claude_dir = tmp.path();
+
+        // Set up plugins/cache/{org}/{name}/{version}/.claude-plugin/plugin.json
+        let omc_plugin_dir = claude_dir
+            .join("plugins")
+            .join("cache")
+            .join("omc")
+            .join("oh-my-claudecode")
+            .join("4.2.7")
+            .join(".claude-plugin");
+        fs::create_dir_all(&omc_plugin_dir).unwrap();
+        fs::write(
+            omc_plugin_dir.join("plugin.json"),
+            r#"{"name": "oh-my-claudecode", "version": "4.2.7", "description": "Multi-agent orchestration"}"#,
+        )
+        .unwrap();
+
+        let ctx7_plugin_dir = claude_dir
+            .join("plugins")
+            .join("cache")
+            .join("claude-plugins-official")
+            .join("context7")
+            .join("abc123")
+            .join(".claude-plugin");
+        fs::create_dir_all(&ctx7_plugin_dir).unwrap();
+        fs::write(
+            ctx7_plugin_dir.join("plugin.json"),
+            r#"{"name": "context7", "description": "Context7 MCP server"}"#,
+        )
+        .unwrap();
+
+        let sigs = default_signatures();
+        let mut plugins = HashMap::new();
+        detect_from_plugin_json(claude_dir, &sigs, &mut plugins);
+
+        // omc: name "oh-my-claudecode" normalizes to "omc"
+        assert!(plugins.contains_key("omc"), "omc should be detected via plugin.json");
+        let omc = &plugins["omc"];
+        assert!(omc.detection_sources.contains(&DetectionSource::PluginJson));
+        assert_eq!(omc.version, Some("4.2.7".to_string()));
+
+        // context7: name "context7" stays "context7"
+        assert!(plugins.contains_key("context7"), "context7 should be detected via plugin.json");
+        let ctx7 = &plugins["context7"];
+        assert!(ctx7.detection_sources.contains(&DetectionSource::PluginJson));
+        assert_eq!(ctx7.version, None); // no version in plugin.json
+
+        // No "oh-my-claudecode" key should exist
+        assert!(!plugins.contains_key("oh-my-claudecode"));
     }
 }

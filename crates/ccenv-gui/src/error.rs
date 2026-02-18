@@ -20,6 +20,11 @@ impl From<ccenv_core::CcenvError> for CommandError {
             ccenv_core::CcenvError::IncompleteTransaction => "INCOMPLETE_TXN",
             ccenv_core::CcenvError::ClaudeDirNotFound(_) => "CLAUDE_DIR_NOT_FOUND",
             ccenv_core::CcenvError::PluginNotFound(_) => "PLUGIN_NOT_FOUND",
+            ccenv_core::CcenvError::TemplateNotFound(_) => "TEMPLATE_NOT_FOUND",
+            ccenv_core::CcenvError::TemplateAlreadyExists(_) => "TEMPLATE_EXISTS",
+            ccenv_core::CcenvError::InvalidTemplateName { .. } => "INVALID_TEMPLATE_NAME",
+            ccenv_core::CcenvError::BuiltinTemplateModification(_) => "BUILTIN_TEMPLATE",
+            ccenv_core::CcenvError::InvalidInput(_) => "INVALID_INPUT",
             _ => "INTERNAL_ERROR",
         }
         .to_string();

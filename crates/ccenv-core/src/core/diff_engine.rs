@@ -59,6 +59,11 @@ pub enum FileDiff {
     Same {
         path: String,
     },
+    /// Same component but disabled state differs between environments
+    DisabledStateChanged {
+        path: String,
+        disabled_in: String, // which env has it disabled
+    },
 }
 
 /// Compare two environments
@@ -185,32 +190,45 @@ fn diff_files(dir1: &Path, dir2: &Path, env1: &str, env2: &str) -> Vec<FileDiff>
     let files1 = collect_relative_files(dir1);
     let files2 = collect_relative_files(dir2);
 
-    let all_files: BTreeSet<&String> = files1.keys().chain(files2.keys()).collect();
+    // Build normalized maps: canonical_path -> (original_path, size, is_disabled)
+    let norm1 = normalize_file_map(&files1);
+    let norm2 = normalize_file_map(&files2);
+
+    let all_keys: BTreeSet<&String> = norm1.keys().chain(norm2.keys()).collect();
     let mut diffs = Vec::new();
 
-    for path in all_files {
-        match (files1.get(path), files2.get(path)) {
-            (Some(_), None) => {
+    for canonical in all_keys {
+        match (norm1.get(canonical), norm2.get(canonical)) {
+            (Some((_, _, _)), None) => {
                 diffs.push(FileDiff::OnlyIn {
                     env: env1.to_string(),
-                    path: path.clone(),
+                    path: canonical.clone(),
                 });
             }
-            (None, Some(_)) => {
+            (None, Some((_, _, _))) => {
                 diffs.push(FileDiff::OnlyIn {
                     env: env2.to_string(),
-                    path: path.clone(),
+                    path: canonical.clone(),
                 });
             }
-            (Some(&s1), Some(&s2)) => {
-                if s1 != s2 {
+            (Some((_, s1, d1)), Some((_, s2, d2))) => {
+                // Check disabled state difference
+                if *d1 != *d2 {
+                    let disabled_env = if *d1 { env1 } else { env2 };
+                    diffs.push(FileDiff::DisabledStateChanged {
+                        path: canonical.clone(),
+                        disabled_in: disabled_env.to_string(),
+                    });
+                } else if s1 != s2 {
                     diffs.push(FileDiff::Changed {
-                        path: path.clone(),
-                        size1: s1,
-                        size2: s2,
+                        path: canonical.clone(),
+                        size1: *s1,
+                        size2: *s2,
                     });
                 } else {
-                    diffs.push(FileDiff::Same { path: path.clone() });
+                    diffs.push(FileDiff::Same {
+                        path: canonical.clone(),
+                    });
                 }
             }
             _ => {}
@@ -218,6 +236,40 @@ fn diff_files(dir1: &Path, dir2: &Path, env1: &str, env2: &str) -> Vec<FileDiff>
     }
 
     diffs
+}
+
+/// Strip .disabled suffix from component paths to get canonical names.
+/// Returns: BTreeMap<canonical_path, (original_path, size, is_disabled)>
+fn normalize_file_map(
+    files: &std::collections::BTreeMap<String, u64>,
+) -> std::collections::BTreeMap<String, (String, u64, bool)> {
+    let mut result = std::collections::BTreeMap::new();
+    for (path, size) in files {
+        let (canonical, is_disabled) = strip_disabled_from_path(path);
+        result.insert(canonical, (path.clone(), *size, is_disabled));
+    }
+    result
+}
+
+/// Strip .disabled suffix from a relative path.
+/// e.g. "hooks/my-hook.mjs.disabled" -> ("hooks/my-hook.mjs", true)
+/// e.g. "skills/autopilot.disabled/index.mjs" -> ("skills/autopilot/index.mjs", true)
+fn strip_disabled_from_path(path: &str) -> (String, bool) {
+    // Check if any path component ends with .disabled
+    let parts: Vec<&str> = path.split('/').collect();
+    let mut canonical_parts = Vec::new();
+    let mut is_disabled = false;
+
+    for part in &parts {
+        if let Some(stripped) = part.strip_suffix(".disabled") {
+            canonical_parts.push(stripped.to_string());
+            is_disabled = true;
+        } else {
+            canonical_parts.push(part.to_string());
+        }
+    }
+
+    (canonical_parts.join("/"), is_disabled)
 }
 
 fn collect_relative_files(dir: &Path) -> std::collections::BTreeMap<String, u64> {

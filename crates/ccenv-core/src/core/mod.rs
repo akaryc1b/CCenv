@@ -1,9 +1,11 @@
 pub mod backup_engine;
 pub mod clone_engine;
+pub mod component_manager;
 pub mod diff_engine;
 pub mod doctor;
 pub mod env_manager;
 pub mod export_engine;
+pub mod mcp_manager;
 pub mod plugin_manager;
 pub mod template_engine;
 pub mod transaction_engine;

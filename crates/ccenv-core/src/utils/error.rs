@@ -74,4 +74,21 @@ pub enum CcenvError {
 
     #[error("Plugin already installed in this environment: {0}")]
     PluginAlreadyInstalled(String),
+
+    // --- Template errors ---
+    #[error("Template not found: {0}")]
+    TemplateNotFound(String),
+
+    #[error("Template already exists: {0}")]
+    TemplateAlreadyExists(String),
+
+    #[error("Invalid template name: {name}. {reason}")]
+    InvalidTemplateName { name: String, reason: String },
+
+    #[error("Cannot modify builtin template: {0}")]
+    BuiltinTemplateModification(String),
+
+    // --- Component errors ---
+    #[error("Invalid input: {0}")]
+    InvalidInput(String),
 }

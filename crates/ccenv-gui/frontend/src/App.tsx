@@ -10,6 +10,7 @@ import Backup from "./pages/Backup";
 import Templates from "./pages/Templates";
 import Doctor from "./pages/Doctor";
 import Diff from "./pages/Diff";
+import EnvironmentDetail from "./pages/EnvironmentDetail";
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
                   <Route path="/" element={<Navigate to="/dashboard" replace />} />
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/environments" element={<Environments />} />
+                  <Route path="/environments/:envName" element={<EnvironmentDetail />} />
                   <Route path="/plugins" element={<Plugins />} />
                   <Route path="/backup" element={<Backup />} />
                   <Route path="/templates" element={<Templates />} />

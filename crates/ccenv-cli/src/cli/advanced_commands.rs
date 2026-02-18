@@ -108,6 +108,11 @@ pub fn diff(env1: &str, env2: &str) -> Result<()> {
         .iter()
         .filter(|d| matches!(d, FileDiff::Same { .. }))
         .collect();
+    let disabled_changed: Vec<_> = result
+        .file_diffs
+        .iter()
+        .filter(|d| matches!(d, FileDiff::DisabledStateChanged { .. }))
+        .collect();
 
     println!("\n  {}", "Files:".bold());
     println!("    {} identical", same.len().to_string().green());
@@ -132,6 +137,17 @@ pub fn diff(env1: &str, env2: &str) -> Result<()> {
         for d in &only_in_2 {
             if let FileDiff::OnlyIn { path, .. } = d {
                 println!("      + {}", path);
+            }
+        }
+    }
+    if !disabled_changed.is_empty() {
+        println!(
+            "    {} disabled state differs",
+            disabled_changed.len().to_string().yellow()
+        );
+        for d in &disabled_changed {
+            if let FileDiff::DisabledStateChanged { path, disabled_in } = d {
+                println!("      ~ {} (disabled in {})", path, disabled_in);
             }
         }
     }
@@ -316,7 +332,8 @@ pub fn restore(file: &str) -> Result<()> {
 
 /// List available templates
 pub fn template_list() -> Result<()> {
-    let templates = template_engine::list_templates();
+    let p = paths();
+    let templates = template_engine::list_templates(&p);
 
     println!("\n{}", "Available Templates".bold().underline());
     println!();

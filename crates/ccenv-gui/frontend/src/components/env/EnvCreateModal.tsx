@@ -4,6 +4,8 @@ import Modal from "../ui/Modal";
 import Button from "../ui/Button";
 import type { EnvironmentDto } from "../../lib/commands";
 
+const NAME_REGEX = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
+
 interface EnvCreateModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -24,9 +26,33 @@ export default function EnvCreateModal({
   const [fromEnv, setFromEnv] = useState("");
   const [empty, setEmpty] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+
+  const validateName = (value: string): boolean => {
+    if (!value.trim()) {
+      setNameError(null);
+      return false;
+    }
+    if (!NAME_REGEX.test(value)) {
+      setNameError(t("nameInvalid"));
+      return false;
+    }
+    if (existingEnvs.includes(value)) {
+      setNameError(t("nameDuplicate"));
+      return false;
+    }
+    setNameError(null);
+    return true;
+  };
+
+  const handleNameChange = (value: string) => {
+    setName(value);
+    if (value.trim()) validateName(value);
+    else setNameError(null);
+  };
 
   const handleSubmit = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || !validateName(name.trim())) return;
     setSubmitting(true);
     try {
       await onCreate(
@@ -39,7 +65,10 @@ export default function EnvCreateModal({
       setDescription("");
       setFromEnv("");
       setEmpty(false);
+      setNameError(null);
       onClose();
+    } catch {
+      // Error already displayed as toast by onCreate caller
     } finally {
       setSubmitting(false);
     }
@@ -56,7 +85,7 @@ export default function EnvCreateModal({
           <Button
             variant="primary"
             onClick={handleSubmit}
-            disabled={!name.trim() || submitting}
+            disabled={!name.trim() || !!nameError || submitting}
           >
             {submitting ? t("creating") : tc("action.create")}
           </Button>
@@ -67,12 +96,15 @@ export default function EnvCreateModal({
         <div>
           <label className="block text-sm text-white/70 mb-1">{t("name")}</label>
           <input
-            className="glass-input"
+            className={`glass-input ${nameError ? "border-red-400/50" : ""}`}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => handleNameChange(e.target.value)}
             placeholder={t("namePlaceholder")}
             autoFocus
           />
+          {nameError && (
+            <p className="text-xs text-red-400 mt-1">{nameError}</p>
+          )}
         </div>
         <div>
           <label className="block text-sm text-white/70 mb-1">{t("description")}</label>

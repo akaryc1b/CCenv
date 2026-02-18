@@ -1,5 +1,6 @@
 // Doctor — health check for ccenv environments
 
+use crate::core::component_manager::ComponentManager;
 use crate::parsers::{claude_md, settings_json};
 use crate::storage::database::Database;
 use crate::storage::filesystem::file_checksum;
@@ -94,6 +95,9 @@ pub fn run_doctor(paths: &CcenvPaths) -> Result<DoctorReport> {
 
     // 9. Check transaction state clean
     checks.push(check_no_pending_transaction(paths));
+
+    // 10. Check for disabled components (informational)
+    checks.push(check_disabled_components(paths));
 
     Ok(DoctorReport { checks })
 }
@@ -339,6 +343,49 @@ fn check_no_pending_transaction(paths: &CcenvPaths) -> CheckResult {
         )
     } else {
         CheckResult::pass("transaction", "No pending transactions")
+    }
+}
+
+fn check_disabled_components(paths: &CcenvPaths) -> CheckResult {
+    if !paths.is_initialized() || !paths.claude_dir_exists() {
+        return CheckResult::pass("disabled-components", "Not initialized, skipping");
+    }
+
+    let db = match Database::open(paths) {
+        Ok(db) => db,
+        Err(_) => return CheckResult::pass("disabled-components", "Cannot open database, skipping"),
+    };
+
+    let active = match db.get_active_environment() {
+        Ok(Some(env)) => env.name,
+        _ => return CheckResult::pass("disabled-components", "No active environment"),
+    };
+
+    let mgr = ComponentManager::new(paths.clone());
+    let components = match mgr.list_components(&active) {
+        Ok(c) => c,
+        Err(_) => return CheckResult::pass("disabled-components", "Cannot list components"),
+    };
+
+    let disabled_count = components
+        .hooks
+        .iter()
+        .chain(components.skills.iter())
+        .chain(components.commands.iter())
+        .chain(components.agents.iter())
+        .filter(|c| c.is_disabled)
+        .count();
+
+    if disabled_count == 0 {
+        CheckResult::pass("disabled-components", "No disabled components")
+    } else {
+        CheckResult::warn(
+            "disabled-components",
+            &format!(
+                "{} component(s) are disabled in active environment '{}'",
+                disabled_count, active
+            ),
+        )
     }
 }
 

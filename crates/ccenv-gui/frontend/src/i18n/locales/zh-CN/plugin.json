@@ -16,5 +16,19 @@
   "commands": "命令",
   "agents": "代理",
   "detectionSources": "检测来源",
-  "settingsKeys": "设置项"
+  "settingsKeys": "设置项",
+  "selectEnv": "选择环境",
+  "viewingInactive": "正在查看非活跃环境，扫描/同步操作不可用",
+  "copyTo": "复制到...",
+  "copyTitle": "复制插件到其他环境",
+  "targetEnv": "目标环境",
+  "selectTargetEnv": "选择目标环境",
+  "selectPlugins": "选择插件",
+  "selectAll": "全选",
+  "deselectAll": "取消全选",
+  "overwriteExisting": "覆盖已存在的插件",
+  "copyComplete": "复制完成: {{copied}} 个已复制, {{skipped}} 个已跳过",
+  "copyScanHint": "建议切换到目标环境后执行扫描，以重建文件索引",
+  "noPluginSelected": "请至少选择一个插件",
+  "activeEnv": "活跃"
 }

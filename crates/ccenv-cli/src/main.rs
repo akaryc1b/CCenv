@@ -6,7 +6,8 @@ mod display;
 use clap::{CommandFactory, Parser};
 use clap_complete::generate;
 use cli::{
-    Cli, Commands, EnvCommands, MdCommands, PluginCommands, ProjectCommands, TemplateCommands,
+    Cli, Commands, ComponentCommands, EnvCommands, McpCommands, MdCommands, PluginCommands,
+    ProjectCommands, TemplateCommands,
 };
 
 fn main() {
@@ -113,6 +114,35 @@ fn main() {
             ProjectCommands::Use { name } => cli::project_commands::use_env(&name),
             ProjectCommands::Snapshot { name } => cli::project_commands::snapshot(&name),
             ProjectCommands::Status => cli::project_commands::status(),
+        },
+
+        // Component commands
+        Commands::Component(cmd) => match cmd {
+            ComponentCommands::List { env } => cli::component_commands::list(env.as_deref()),
+            ComponentCommands::Copy {
+                from,
+                to,
+                components,
+                overwrite,
+            } => cli::component_commands::copy(&from, &to, &components, overwrite),
+            ComponentCommands::Enable { path } => cli::component_commands::enable_component(&path),
+            ComponentCommands::Disable { path } => {
+                cli::component_commands::disable_component(&path)
+            }
+        },
+
+        // MCP commands
+        Commands::Mcp(cmd) => match cmd {
+            McpCommands::List => cli::mcp_commands::list(),
+            McpCommands::Enable { name } => cli::mcp_commands::enable(&name),
+            McpCommands::Disable { name } => cli::mcp_commands::disable(&name),
+            McpCommands::Copy {
+                names,
+                all,
+                from,
+                to,
+                overwrite,
+            } => cli::mcp_commands::copy(&names, all, &from, &to, overwrite),
         },
     };
 

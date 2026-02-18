@@ -58,6 +58,14 @@ export interface PluginInfoDto {
   commandsCount: number;
   agentsCount: number;
   settingsKeys: string[];
+  /** Specific hook file names attributed to this plugin (from known_files) */
+  hooks: string[];
+  /** Specific skill names attributed to this plugin (from known_files) */
+  skills: string[];
+  /** Specific command names attributed to this plugin (from known_files) */
+  commands: string[];
+  /** Specific agent names attributed to this plugin (from known_files) */
+  agents: string[];
 }
 
 export interface ScanResultDto {
@@ -72,6 +80,11 @@ export interface SyncResultDto {
   added: string[];
   removed: string[];
   updated: string[];
+}
+
+export interface CopyPluginsResultDto {
+  copied: string[];
+  skipped: string[];
 }
 
 // System types
@@ -160,8 +173,35 @@ export interface ImportResultDto {
 export interface TemplateDto {
   name: string;
   description: string;
+  isBuiltin: boolean;
   hasClaudeMd: boolean;
   hasSettingsJson: boolean;
+}
+
+export interface TemplateDetailDto {
+  name: string;
+  description: string;
+  isBuiltin: boolean;
+  hasClaudeMd: boolean;
+  hasSettingsJson: boolean;
+  claudeMdContent: string | null;
+  settingsJsonContent: string | null;
+  version: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface CreateTemplateInput {
+  name: string;
+  description: string;
+  claudeMd: string | null;
+  settingsJson: string | null;
+}
+
+export interface UpdateTemplateInput {
+  description?: string;
+  claudeMd?: string | null;
+  settingsJson?: string | null;
 }
 
 export interface ApplyResultDto {
@@ -225,6 +265,29 @@ export const disablePlugin = (pluginId: string) =>
 export const syncPlugins = () =>
   invoke<SyncResultDto>("sync_plugins");
 
+export const listPluginsForEnv = (envName: string) =>
+  invoke<PluginRecordDto[]>("list_plugins_for_env", { envName });
+
+export const setPluginStatusForEnv = (
+  envName: string,
+  pluginId: string,
+  status: string
+) =>
+  invoke<void>("set_plugin_status_for_env", { envName, pluginId, status });
+
+export const copyPluginsToEnv = (
+  fromEnv: string,
+  toEnv: string,
+  pluginIds: string[],
+  overwrite: boolean
+) =>
+  invoke<CopyPluginsResultDto>("copy_plugins_to_env", {
+    fromEnv,
+    toEnv,
+    pluginIds,
+    overwrite,
+  });
+
 // ── System Commands ─────────────────────────────────────────────
 
 export const getSystemInfo = () =>
@@ -258,5 +321,119 @@ export const importEnvironment = (archivePath: string, nameOverride?: string) =>
 export const listTemplatesCmd = () =>
   invoke<TemplateDto[]>("list_templates");
 
+export const getTemplateCmd = (name: string) =>
+  invoke<TemplateDetailDto>("get_template", { name });
+
+export const createTemplateCmd = (input: CreateTemplateInput) =>
+  invoke<void>("create_template", { input });
+
+export const updateTemplateCmd = (name: string, input: UpdateTemplateInput) =>
+  invoke<void>("update_template", { name, input });
+
+export const deleteTemplateCmd = (name: string) =>
+  invoke<void>("delete_template", { name });
+
 export const applyTemplate = (envName: string, templateName: string) =>
   invoke<ApplyResultDto>("apply_template", { envName, templateName });
+
+// ── Component Types ─────────────────────────────────────────────
+
+export interface ComponentEntryDto {
+  componentType: string;
+  name: string;
+  isPassthrough: boolean;
+  isDisabled: boolean;
+}
+
+export interface EnvironmentComponentsDto {
+  envName: string;
+  hooks: ComponentEntryDto[];
+  skills: ComponentEntryDto[];
+  commands: ComponentEntryDto[];
+  agents: ComponentEntryDto[];
+}
+
+export interface CopyFailureDto {
+  path: string;
+  reason: string;
+}
+
+export interface CopyComponentsResultDto {
+  copied: string[];
+  skipped: string[];
+  failed: CopyFailureDto[];
+}
+
+export interface ComponentRef {
+  componentType: string;
+  name: string;
+}
+
+// ── Component Commands ──────────────────────────────────────────
+
+export const listComponents = (envName: string) =>
+  invoke<EnvironmentComponentsDto>("list_components", { envName });
+
+export const copyComponentsToEnv = (
+  fromEnv: string,
+  toEnv: string,
+  components: ComponentRef[],
+  overwrite: boolean
+) =>
+  invoke<CopyComponentsResultDto>("copy_components_to_env", {
+    fromEnv,
+    toEnv,
+    components,
+    overwrite,
+  });
+
+export const toggleComponent = (
+  envName: string,
+  componentType: string,
+  name: string,
+  enabled: boolean
+) =>
+  invoke<void>("toggle_component", { envName, componentType, name, enabled });
+
+// ── MCP Server Types ────────────────────────────────────────────
+
+export interface McpServerDto {
+  name: string;
+  serverType: string;
+  command: string | null;
+  url: string | null;
+  args: string[];
+  env: Record<string, string>;
+  isDisabled: boolean;
+}
+
+// ── MCP Server Commands ─────────────────────────────────────────
+
+export const listMcpServers = (envName: string) =>
+  invoke<McpServerDto[]>("list_mcp_servers", { envName });
+
+export const toggleMcpServer = (
+  envName: string,
+  serverName: string,
+  enabled: boolean
+) =>
+  invoke<void>("toggle_mcp_server", { envName, serverName, enabled });
+
+export interface CopyMcpResultDto {
+  copied: string[];
+  skipped: string[];
+  failed: { name: string; reason: string }[];
+}
+
+export const copyMcpServers = (
+  fromEnv: string,
+  toEnv: string,
+  serverNames: string[],
+  overwrite: boolean
+) =>
+  invoke<CopyMcpResultDto>("copy_mcp_servers", {
+    fromEnv,
+    toEnv,
+    serverNames,
+    overwrite,
+  });

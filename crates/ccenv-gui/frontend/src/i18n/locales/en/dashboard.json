@@ -18,5 +18,6 @@
   "manageEnvs": "Manage Environments",
   "viewPlugins": "View Plugins",
   "runHealthCheck": "Run Health Check",
-  "environments": "Environments"
+  "environments": "Environments",
+  "defaultEnvDescription": "Default environment created from current ~/.claude/ configuration"
 }

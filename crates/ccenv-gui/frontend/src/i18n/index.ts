@@ -10,6 +10,7 @@ import zhCNBackup from "./locales/zh-CN/backup.json";
 import zhCNTemplate from "./locales/zh-CN/template.json";
 import zhCNDoctor from "./locales/zh-CN/doctor.json";
 import zhCNDiff from "./locales/zh-CN/diff.json";
+import zhCNComponent from "./locales/zh-CN/component.json";
 
 import enCommon from "./locales/en/common.json";
 import enDashboard from "./locales/en/dashboard.json";
@@ -19,6 +20,7 @@ import enBackup from "./locales/en/backup.json";
 import enTemplate from "./locales/en/template.json";
 import enDoctor from "./locales/en/doctor.json";
 import enDiff from "./locales/en/diff.json";
+import enComponent from "./locales/en/component.json";
 
 const resources = {
   "zh-CN": {
@@ -30,6 +32,7 @@ const resources = {
     template: zhCNTemplate,
     doctor: zhCNDoctor,
     diff: zhCNDiff,
+    component: zhCNComponent,
   },
   en: {
     common: enCommon,
@@ -40,6 +43,7 @@ const resources = {
     template: enTemplate,
     doctor: enDoctor,
     diff: enDiff,
+    component: enComponent,
   },
 };
 
@@ -50,7 +54,7 @@ i18n
     resources,
     fallbackLng: "en",
     defaultNS: "common",
-    ns: ["common", "dashboard", "env", "plugin", "backup", "template", "doctor", "diff"],
+    ns: ["common", "dashboard", "env", "plugin", "backup", "template", "doctor", "diff", "component"],
     detection: {
       order: ["localStorage", "navigator"],
       lookupLocalStorage: "ccenv-lang",

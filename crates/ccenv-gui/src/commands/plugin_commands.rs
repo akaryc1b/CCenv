@@ -41,6 +41,14 @@ pub struct PluginInfoDto {
     pub commands_count: usize,
     pub agents_count: usize,
     pub settings_keys: Vec<String>,
+    /// Specific hook file names attributed to this plugin (from known_files)
+    pub hooks: Vec<String>,
+    /// Specific skill names attributed to this plugin (from known_files)
+    pub skills: Vec<String>,
+    /// Specific command names attributed to this plugin (from known_files)
+    pub commands: Vec<String>,
+    /// Specific agent names attributed to this plugin (from known_files)
+    pub agents: Vec<String>,
 }
 
 /// DTO for scan result.
@@ -61,6 +69,14 @@ pub struct SyncResultDto {
     pub added: Vec<String>,
     pub removed: Vec<String>,
     pub updated: Vec<String>,
+}
+
+/// DTO for copy-plugins result.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CopyPluginsResultDto {
+    pub copied: Vec<String>,
+    pub skipped: Vec<String>,
 }
 
 #[tauri::command]
@@ -120,6 +136,10 @@ pub async fn plugin_info(
         commands_count: info.commands_count,
         agents_count: info.agents_count,
         settings_keys: info.settings_keys,
+        hooks: info.hooks,
+        skills: info.skills,
+        commands: info.commands,
+        agents: info.agents,
     })
 }
 
@@ -144,5 +164,67 @@ pub async fn sync_plugins(state: State<'_, AppState>) -> CommandResult<SyncResul
         added: result.added,
         removed: result.removed,
         updated: result.updated,
+    })
+}
+
+#[tauri::command]
+pub async fn list_plugins_for_env(
+    state: State<'_, AppState>,
+    env_name: String,
+) -> CommandResult<Vec<PluginRecordDto>> {
+    let paths = state.paths.clone();
+    let plugins =
+        spawn_blocking_cmd(move || PluginManager::new(paths).list_for_env(&env_name)).await?;
+    Ok(plugins
+        .into_iter()
+        .map(|p| PluginRecordDto {
+            id: p.id,
+            plugin_id: p.plugin_id,
+            env_id: p.env_id,
+            display_name: p.display_name,
+            version: p.version,
+            source: p.source,
+            plugin_type: p.plugin_type,
+            status: p.status,
+            claude_md_lines: p.claude_md_lines,
+            hooks_count: p.hooks_count,
+            skills_count: p.skills_count,
+            commands_count: p.commands_count,
+            agents_count: p.agents_count,
+            priority: p.priority,
+        })
+        .collect())
+}
+
+#[tauri::command]
+pub async fn set_plugin_status_for_env(
+    state: State<'_, AppState>,
+    env_name: String,
+    plugin_id: String,
+    status: String,
+) -> CommandResult<()> {
+    let paths = state.paths.clone();
+    spawn_blocking_cmd(move || {
+        PluginManager::new(paths).set_plugin_status_for_env(&env_name, &plugin_id, &status)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn copy_plugins_to_env(
+    state: State<'_, AppState>,
+    from_env: String,
+    to_env: String,
+    plugin_ids: Vec<String>,
+    overwrite: bool,
+) -> CommandResult<CopyPluginsResultDto> {
+    let paths = state.paths.clone();
+    let result = spawn_blocking_cmd(move || {
+        PluginManager::new(paths).copy_plugins(&from_env, &to_env, &plugin_ids, overwrite)
+    })
+    .await?;
+    Ok(CopyPluginsResultDto {
+        copied: result.copied,
+        skipped: result.skipped,
     })
 }

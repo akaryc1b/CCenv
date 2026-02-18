@@ -90,6 +90,10 @@ pub enum FileDiffDto {
     Same {
         path: String,
     },
+    DisabledStateChanged {
+        path: String,
+        disabled_in: String,
+    },
 }
 
 #[tauri::command]
@@ -175,6 +179,9 @@ pub async fn diff_environments(
                     FileDiffDto::Changed { path, size1, size2 }
                 }
                 diff_engine::FileDiff::Same { path } => FileDiffDto::Same { path },
+                diff_engine::FileDiff::DisabledStateChanged { path, disabled_in } => {
+                    FileDiffDto::DisabledStateChanged { path, disabled_in }
+                }
             })
             .collect(),
     })

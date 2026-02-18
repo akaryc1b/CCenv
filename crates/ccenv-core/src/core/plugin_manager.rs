@@ -31,6 +31,13 @@ pub struct SyncResult {
     pub updated: Vec<String>,
 }
 
+/// Result of cross-environment plugin copy
+#[derive(Debug)]
+pub struct CopyPluginsResult {
+    pub copied: Vec<String>,
+    pub skipped: Vec<String>,
+}
+
 /// Plugin info combining DB record with live detection data
 #[derive(Debug)]
 pub struct PluginInfo {
@@ -46,6 +53,14 @@ pub struct PluginInfo {
     pub commands_count: usize,
     pub agents_count: usize,
     pub settings_keys: Vec<String>,
+    /// Specific hook file names attributed to this plugin (from known_files)
+    pub hooks: Vec<String>,
+    /// Specific skill names attributed to this plugin (from known_files)
+    pub skills: Vec<String>,
+    /// Specific command names attributed to this plugin (from known_files)
+    pub commands: Vec<String>,
+    /// Specific agent names attributed to this plugin (from known_files)
+    pub agents: Vec<String>,
 }
 
 /// High-level plugin management operations
@@ -110,6 +125,18 @@ impl PluginManager {
             }
         }
 
+        // Clean up orphan records: remove DB entries that are no longer detected.
+        // This handles plugin_id renames (e.g. "oh-my-claudecode" -> "omc").
+        let detected_ids: std::collections::HashSet<&str> =
+            detected.iter().map(|dp| dp.plugin_id.as_str()).collect();
+        let db_plugins = db.list_plugins(&active.id)?;
+        for db_plugin in &db_plugins {
+            if !detected_ids.contains(db_plugin.plugin_id.as_str()) {
+                db.delete_plugin_files(&active.id, &db_plugin.plugin_id)?;
+                db.delete_plugin(&active.id, &db_plugin.plugin_id)?;
+            }
+        }
+
         Ok(ScanResult {
             env_name: active.name,
             plugins_found: detected.len(),
@@ -162,6 +189,10 @@ impl PluginManager {
                 commands_count: det.commands.len(),
                 agents_count: det.agents.len(),
                 settings_keys: det.settings_keys.clone(),
+                hooks: det.hooks.clone(),
+                skills: det.skills.clone(),
+                commands: det.commands.clone(),
+                agents: det.agents.clone(),
             }),
             (Some(rec), None) => Ok(PluginInfo {
                 plugin_id: rec.plugin_id,
@@ -176,6 +207,10 @@ impl PluginManager {
                 commands_count: rec.commands_count as usize,
                 agents_count: rec.agents_count as usize,
                 settings_keys: vec![],
+                hooks: vec![],
+                skills: vec![],
+                commands: vec![],
+                agents: vec![],
             }),
             (None, Some(det)) => Ok(PluginInfo {
                 plugin_id: det.plugin_id.clone(),
@@ -194,6 +229,10 @@ impl PluginManager {
                 commands_count: det.commands.len(),
                 agents_count: det.agents.len(),
                 settings_keys: det.settings_keys.clone(),
+                hooks: det.hooks.clone(),
+                skills: det.skills.clone(),
+                commands: det.commands.clone(),
+                agents: det.agents.clone(),
             }),
             (None, None) => Err(CcenvError::PluginNotFound(plugin_id.to_string())),
         }
@@ -262,6 +301,151 @@ impl PluginManager {
         self.snapshot_settings_to_env(&active.name)?;
 
         Ok(())
+    }
+
+    /// List plugins for a specific environment by name (read-only, no active env requirement).
+    pub fn list_for_env(&self, env_name: &str) -> Result<Vec<PluginRecord>> {
+        let db = self.open_db()?;
+        let env = db
+            .get_environment(env_name)?
+            .ok_or_else(|| CcenvError::EnvironmentNotFound(env_name.to_string()))?;
+        db.list_plugins(&env.id)
+    }
+
+    /// Set plugin status for a specific environment.
+    ///
+    /// For the active environment, delegates to existing `enable()`/`disable()` which handle
+    /// `~/.claude/settings.json` + DB + env snapshot.
+    ///
+    /// For non-active environments, directly modifies:
+    /// 1. DB plugin status
+    /// 2. The env's snapshot settings.json at `~/.ccenv/envs/<env>/settings.json`
+    ///
+    /// This ensures TransactionEngine will restore the correct state when switching.
+    pub fn set_plugin_status_for_env(
+        &self,
+        env_name: &str,
+        plugin_id: &str,
+        status: &str,
+    ) -> Result<()> {
+        let db = self.open_db()?;
+        let env = db
+            .get_environment(env_name)?
+            .ok_or_else(|| CcenvError::EnvironmentNotFound(env_name.to_string()))?;
+
+        // If this is the active environment, delegate to existing enable/disable
+        // which also updates ~/.claude/settings.json
+        if env.is_active {
+            return match status {
+                "enabled" => self.enable(plugin_id),
+                "disabled" => self.disable(plugin_id),
+                _ => Err(CcenvError::Config(format!("Invalid status: {}", status))),
+            };
+        }
+
+        // Non-active environment: update DB + snapshot settings.json
+        let settings_key = self.resolve_settings_key(plugin_id)?;
+
+        // 1. Update DB status
+        if db.get_plugin(&env.id, plugin_id)?.is_none() {
+            return Err(CcenvError::PluginNotFound(plugin_id.to_string()));
+        }
+        db.update_plugin_status(&env.id, plugin_id, status)?;
+
+        // 2. Update the env's snapshot settings.json
+        let env_settings_path = self.paths.env_dir(env_name).join("settings.json");
+        if env_settings_path.exists() {
+            let mut doc = settings_json::parse(&env_settings_path).map_err(|e| {
+                CcenvError::Config(format!(
+                    "Failed to parse {}/settings.json: {}",
+                    env_name, e
+                ))
+            })?;
+            match status {
+                "enabled" => doc.enable_plugin(&settings_key),
+                "disabled" => doc.disable_plugin(&settings_key),
+                _ => {}
+            }
+            doc.write_to(&env_settings_path).map_err(|e| {
+                CcenvError::Config(format!(
+                    "Failed to write {}/settings.json: {}",
+                    env_name, e
+                ))
+            })?;
+        }
+
+        Ok(())
+    }
+
+    /// Copy plugin records from source env to target env (plugins table only, no file_registry).
+    ///
+    /// Uses a transaction to ensure atomicity. When overwrite=true, also cleans up
+    /// associated file_registry entries for the overwritten plugin in the target env.
+    ///
+    /// After copying, the target env should run `scan` to rebuild file_registry.
+    pub fn copy_plugins(
+        &self,
+        from_env: &str,
+        to_env: &str,
+        plugin_ids: &[String],
+        overwrite: bool,
+    ) -> Result<CopyPluginsResult> {
+        let db = self.open_db()?;
+        let src = db
+            .get_environment(from_env)?
+            .ok_or_else(|| CcenvError::EnvironmentNotFound(from_env.to_string()))?;
+        let dst = db
+            .get_environment(to_env)?
+            .ok_or_else(|| CcenvError::EnvironmentNotFound(to_env.to_string()))?;
+
+        let conn = db.conn();
+        let tx = conn.unchecked_transaction()?;
+
+        let mut copied = Vec::new();
+        let mut skipped = Vec::new();
+
+        for pid in plugin_ids {
+            let src_plugin = db
+                .get_plugin(&src.id, pid)?
+                .ok_or_else(|| CcenvError::PluginNotFound(pid.clone()))?;
+            let existing = db.get_plugin(&dst.id, pid)?;
+
+            if existing.is_some() && !overwrite {
+                skipped.push(pid.clone());
+                continue;
+            }
+
+            if existing.is_some() {
+                // Clean up associated file_registry entries first
+                db.delete_plugin_files(&dst.id, pid)?;
+                // Then delete the plugin record
+                db.delete_plugin(&dst.id, pid)?;
+            }
+
+            db.insert_plugin(
+                &dst.id,
+                &src_plugin.plugin_id,
+                &src_plugin.display_name,
+                src_plugin.version.as_deref(),
+                src_plugin.source.as_deref(),
+                src_plugin.plugin_type.as_str(),
+                src_plugin.claude_md_lines,
+                src_plugin.hooks_count,
+                src_plugin.skills_count,
+                src_plugin.commands_count,
+                src_plugin.agents_count,
+                src_plugin.priority,
+            )?;
+            // Preserve original status (insert_plugin defaults to 'enabled')
+            if src_plugin.status != "enabled" {
+                db.update_plugin_status(&dst.id, pid, &src_plugin.status)?;
+            }
+            copied.push(pid.clone());
+        }
+
+        tx.commit()?;
+
+        Ok(CopyPluginsResult { copied, skipped })
     }
 
     /// Remove a plugin completely from the active environment's DB record.
@@ -515,7 +699,7 @@ Plugin content here
         assert_eq!(result.env_name, "default");
         assert!(
             result.plugins_found >= 2,
-            "Should find at least omc and context7/oh-my-claudecode"
+            "Should find at least omc and context7 (after normalization fix, omc is one entry)"
         );
         assert!(
             result.plugins_added >= 2,
@@ -569,8 +753,15 @@ Plugin content here
         assert_eq!(info.display_name, "oh-my-claudecode");
         assert_eq!(info.version, Some("4.2.7".to_string()));
         assert!(info.claude_md_lines > 0);
-        assert!(info.hooks_count >= 2);
-        assert!(info.skills_count >= 2);
+        // hooks_count reflects known_files only (2 hooks in omc signature)
+        assert_eq!(info.hooks_count, 2);
+        assert_eq!(info.hooks.len(), 2);
+        assert!(info.hooks.contains(&"keyword-detector.mjs".to_string()));
+        assert!(info.hooks.contains(&"persistent-mode.mjs".to_string()));
+        // No skills/commands/agents in omc's known_files
+        assert_eq!(info.skills_count, 0);
+        assert_eq!(info.commands_count, 0);
+        assert_eq!(info.agents_count, 0);
     }
 
     #[test]

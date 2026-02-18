@@ -16,5 +16,19 @@
   "commands": "Commands",
   "agents": "Agents",
   "detectionSources": "Detection Sources",
-  "settingsKeys": "Settings Keys"
+  "settingsKeys": "Settings Keys",
+  "selectEnv": "Select Environment",
+  "viewingInactive": "Viewing inactive environment. Scan/Sync are unavailable.",
+  "copyTo": "Copy to...",
+  "copyTitle": "Copy Plugins to Another Environment",
+  "targetEnv": "Target Environment",
+  "selectTargetEnv": "Select target environment",
+  "selectPlugins": "Select Plugins",
+  "selectAll": "Select All",
+  "deselectAll": "Deselect All",
+  "overwriteExisting": "Overwrite existing plugins",
+  "copyComplete": "Copy complete: {{copied}} copied, {{skipped}} skipped",
+  "copyScanHint": "It is recommended to scan after switching to the target environment to rebuild the file index",
+  "noPluginSelected": "Please select at least one plugin",
+  "activeEnv": "Active"
 }

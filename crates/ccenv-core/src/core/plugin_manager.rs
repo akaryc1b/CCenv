@@ -356,10 +356,7 @@ impl PluginManager {
         let env_settings_path = self.paths.env_dir(env_name).join("settings.json");
         if env_settings_path.exists() {
             let mut doc = settings_json::parse(&env_settings_path).map_err(|e| {
-                CcenvError::Config(format!(
-                    "Failed to parse {}/settings.json: {}",
-                    env_name, e
-                ))
+                CcenvError::Config(format!("Failed to parse {}/settings.json: {}", env_name, e))
             })?;
             match status {
                 "enabled" => doc.enable_plugin(&settings_key),
@@ -367,10 +364,7 @@ impl PluginManager {
                 _ => {}
             }
             doc.write_to(&env_settings_path).map_err(|e| {
-                CcenvError::Config(format!(
-                    "Failed to write {}/settings.json: {}",
-                    env_name, e
-                ))
+                CcenvError::Config(format!("Failed to write {}/settings.json: {}", env_name, e))
             })?;
         }
 

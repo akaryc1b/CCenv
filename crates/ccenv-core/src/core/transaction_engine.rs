@@ -334,8 +334,7 @@ impl<'a> TransactionEngine<'a> {
             Err(_) => return Ok(()),
         };
 
-        let old_json: serde_json::Value =
-            serde_json::from_str(&old_content).unwrap_or_default();
+        let old_json: serde_json::Value = serde_json::from_str(&old_content).unwrap_or_default();
         let mut new_json: serde_json::Value =
             serde_json::from_str(&new_content).unwrap_or_default();
 
@@ -670,8 +669,7 @@ mod tests {
         engine.switch("env-a", "env-b", &db).unwrap();
 
         // Read the resulting settings.json
-        let result =
-            fs::read_to_string(paths.claude_dir().join("settings.json")).unwrap();
+        let result = fs::read_to_string(paths.claude_dir().join("settings.json")).unwrap();
         let json: serde_json::Value = serde_json::from_str(&result).unwrap();
 
         // env-b's own env var should be present
@@ -738,8 +736,7 @@ mod tests {
         let engine = TransactionEngine::new(&paths);
         engine.switch("env-a", "env-b", &db).unwrap();
 
-        let result =
-            fs::read_to_string(paths.claude_dir().join("settings.json")).unwrap();
+        let result = fs::read_to_string(paths.claude_dir().join("settings.json")).unwrap();
         let json: serde_json::Value = serde_json::from_str(&result).unwrap();
 
         // Target env's value wins for shared keys

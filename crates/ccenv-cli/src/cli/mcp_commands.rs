@@ -82,10 +82,7 @@ pub fn copy(names: &[String], all: bool, from: &str, to: &str, overwrite: bool) 
     let server_names: Vec<String> = if all {
         let servers = mgr.list_mcp_servers(from)?;
         if servers.is_empty() {
-            display::print_info(&format!(
-                "No MCP servers found in environment '{}'.",
-                from
-            ));
+            display::print_info(&format!("No MCP servers found in environment '{}'.", from));
             return Ok(());
         }
         servers.into_iter().map(|s| s.name).collect()

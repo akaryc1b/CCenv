@@ -245,9 +245,8 @@ pub fn save_template(paths: &CcenvPaths, template: Template) -> Result<()> {
 
     // Validate settings_json is valid JSON if provided
     if let Some(ref settings) = template.settings_json {
-        serde_json::from_str::<serde_json::Value>(settings).map_err(|e| {
-            CcenvError::Config(format!("settings.json is not valid JSON: {}", e))
-        })?;
+        serde_json::from_str::<serde_json::Value>(settings)
+            .map_err(|e| CcenvError::Config(format!("settings.json is not valid JSON: {}", e)))?;
     }
 
     let _lock = FileLock::acquire(paths)?;
@@ -282,9 +281,8 @@ pub fn update_template(
 
     // Validate settings_json if provided
     if let Some(Some(ref settings)) = settings_json {
-        serde_json::from_str::<serde_json::Value>(settings).map_err(|e| {
-            CcenvError::Config(format!("settings.json is not valid JSON: {}", e))
-        })?;
+        serde_json::from_str::<serde_json::Value>(settings)
+            .map_err(|e| CcenvError::Config(format!("settings.json is not valid JSON: {}", e)))?;
     }
 
     let _lock = FileLock::acquire(paths)?;
@@ -321,19 +319,18 @@ pub fn delete_template(paths: &CcenvPaths, name: &str) -> Result<()> {
     }
 
     // Path traversal guard: ensure the resolved path is under templates_dir
-    let canonical = tpl_dir
-        .canonicalize()
-        .map_err(|e| CcenvError::PathError {
-            path: tpl_dir.clone(),
-            reason: format!("Failed to resolve path: {}", e),
-        })?;
-    let templates_canonical = paths
-        .templates_dir()
-        .canonicalize()
-        .map_err(|e| CcenvError::PathError {
-            path: paths.templates_dir(),
-            reason: format!("Failed to resolve templates dir: {}", e),
-        })?;
+    let canonical = tpl_dir.canonicalize().map_err(|e| CcenvError::PathError {
+        path: tpl_dir.clone(),
+        reason: format!("Failed to resolve path: {}", e),
+    })?;
+    let templates_canonical =
+        paths
+            .templates_dir()
+            .canonicalize()
+            .map_err(|e| CcenvError::PathError {
+                path: paths.templates_dir(),
+                reason: format!("Failed to resolve templates dir: {}", e),
+            })?;
     if !canonical.starts_with(&templates_canonical) {
         return Err(CcenvError::InvalidTemplateName {
             name: name.to_string(),
@@ -392,8 +389,12 @@ mod tests {
         let (_tmp, paths) = setup();
         let templates = list_templates(&paths);
         assert!(templates.len() >= 3);
-        assert!(templates.iter().any(|t| t.name == "minimal" && t.is_builtin));
-        assert!(templates.iter().any(|t| t.name == "developer" && t.is_builtin));
+        assert!(templates
+            .iter()
+            .any(|t| t.name == "minimal" && t.is_builtin));
+        assert!(templates
+            .iter()
+            .any(|t| t.name == "developer" && t.is_builtin));
         assert!(templates.iter().any(|t| t.name == "clean" && t.is_builtin));
     }
 

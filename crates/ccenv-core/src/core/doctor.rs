@@ -353,7 +353,9 @@ fn check_disabled_components(paths: &CcenvPaths) -> CheckResult {
 
     let db = match Database::open(paths) {
         Ok(db) => db,
-        Err(_) => return CheckResult::pass("disabled-components", "Cannot open database, skipping"),
+        Err(_) => {
+            return CheckResult::pass("disabled-components", "Cannot open database, skipping")
+        }
     };
 
     let active = match db.get_active_environment() {

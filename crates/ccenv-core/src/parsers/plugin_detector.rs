@@ -457,9 +457,7 @@ fn detect_from_plugin_json(
                 None => continue,
             };
 
-            let plugin_json_path = version_dir
-                .join(".claude-plugin")
-                .join("plugin.json");
+            let plugin_json_path = version_dir.join(".claude-plugin").join("plugin.json");
 
             if !plugin_json_path.is_file() {
                 continue;
@@ -480,7 +478,10 @@ fn detect_from_plugin_json(
                 None => continue,
             };
 
-            let version = json.get("version").and_then(|v| v.as_str()).map(|s| s.to_string());
+            let version = json
+                .get("version")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
             let _description = json
                 .get("description")
                 .and_then(|v| v.as_str())
@@ -489,8 +490,9 @@ fn detect_from_plugin_json(
             // Normalize plugin_id using signature table
             let plugin_id = normalize_plugin_id(&name, signatures);
 
-            let entry = plugins.entry(plugin_id.clone()).or_insert_with(|| {
-                DetectedPlugin {
+            let entry = plugins
+                .entry(plugin_id.clone())
+                .or_insert_with(|| DetectedPlugin {
                     plugin_id: plugin_id.clone(),
                     display_name: name.clone(),
                     plugin_type: PluginType::FileBased,
@@ -502,8 +504,7 @@ fn detect_from_plugin_json(
                     commands: Vec::new(),
                     agents: Vec::new(),
                     settings_keys: Vec::new(),
-                }
-            });
+                });
 
             if !entry
                 .detection_sources
@@ -821,7 +822,11 @@ Content
         assert!(omc.claude_md_lines > 0);
 
         // File-based enrichment — now only known_files from signatures
-        assert_eq!(omc.hooks.len(), 2, "Should find known hook files from signature");
+        assert_eq!(
+            omc.hooks.len(),
+            2,
+            "Should find known hook files from signature"
+        );
         assert!(omc.hooks.contains(&"keyword-detector.mjs".to_string()));
         assert!(omc.hooks.contains(&"persistent-mode.mjs".to_string()));
         // Skills/commands/agents are NOT in omc's known_files, so remain empty
@@ -952,14 +957,20 @@ Content
 
         // omc gets ONLY its known hooks, NOT other-hook.mjs
         assert_eq!(omc_plugin.hooks.len(), 2);
-        assert!(omc_plugin.hooks.contains(&"keyword-detector.mjs".to_string()));
-        assert!(omc_plugin.hooks.contains(&"persistent-mode.mjs".to_string()));
+        assert!(omc_plugin
+            .hooks
+            .contains(&"keyword-detector.mjs".to_string()));
+        assert!(omc_plugin
+            .hooks
+            .contains(&"persistent-mode.mjs".to_string()));
         assert!(!omc_plugin.hooks.contains(&"other-hook.mjs".to_string()));
 
         // other gets ONLY its known hook, NOT omc hooks
         assert_eq!(other_plugin.hooks.len(), 1);
         assert!(other_plugin.hooks.contains(&"other-hook.mjs".to_string()));
-        assert!(!other_plugin.hooks.contains(&"keyword-detector.mjs".to_string()));
+        assert!(!other_plugin
+            .hooks
+            .contains(&"keyword-detector.mjs".to_string()));
     }
 
     #[test]
@@ -973,7 +984,10 @@ Content
         assert_eq!(normalize_plugin_id("context7", &sigs), "context7");
 
         // Unknown name falls through unchanged
-        assert_eq!(normalize_plugin_id("some-unknown-plugin", &sigs), "some-unknown-plugin");
+        assert_eq!(
+            normalize_plugin_id("some-unknown-plugin", &sigs),
+            "some-unknown-plugin"
+        );
     }
 
     #[test]
@@ -1015,15 +1029,23 @@ Content
         detect_from_plugin_json(claude_dir, &sigs, &mut plugins);
 
         // omc: name "oh-my-claudecode" normalizes to "omc"
-        assert!(plugins.contains_key("omc"), "omc should be detected via plugin.json");
+        assert!(
+            plugins.contains_key("omc"),
+            "omc should be detected via plugin.json"
+        );
         let omc = &plugins["omc"];
         assert!(omc.detection_sources.contains(&DetectionSource::PluginJson));
         assert_eq!(omc.version, Some("4.2.7".to_string()));
 
         // context7: name "context7" stays "context7"
-        assert!(plugins.contains_key("context7"), "context7 should be detected via plugin.json");
+        assert!(
+            plugins.contains_key("context7"),
+            "context7 should be detected via plugin.json"
+        );
         let ctx7 = &plugins["context7"];
-        assert!(ctx7.detection_sources.contains(&DetectionSource::PluginJson));
+        assert!(ctx7
+            .detection_sources
+            .contains(&DetectionSource::PluginJson));
         assert_eq!(ctx7.version, None); // no version in plugin.json
 
         // No "oh-my-claudecode" key should exist

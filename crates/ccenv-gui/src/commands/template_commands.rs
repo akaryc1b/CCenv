@@ -71,8 +71,7 @@ pub struct UpdateTemplateInput {
 #[tauri::command]
 pub async fn list_templates(state: State<'_, AppState>) -> CommandResult<Vec<TemplateDto>> {
     let paths = state.paths.clone();
-    let templates =
-        spawn_blocking_cmd(move || Ok(template_engine::list_templates(&paths))).await?;
+    let templates = spawn_blocking_cmd(move || Ok(template_engine::list_templates(&paths))).await?;
 
     Ok(templates
         .into_iter()

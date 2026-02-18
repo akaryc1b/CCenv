@@ -157,10 +157,7 @@ mod tests {
         let remote = servers.iter().find(|s| s.name == "remote-api").unwrap();
         assert_eq!(remote.server_type, "sse");
         assert!(remote.command.is_none());
-        assert_eq!(
-            remote.url,
-            Some("http://localhost:3000/sse".to_string())
-        );
+        assert_eq!(remote.url, Some("http://localhost:3000/sse".to_string()));
         assert!(remote.args.is_empty());
         assert!(remote.env.is_empty());
     }
@@ -172,10 +169,7 @@ mod tests {
 
         let http = servers.iter().find(|s| s.name == "http-server").unwrap();
         assert_eq!(http.server_type, "http");
-        assert_eq!(
-            http.url,
-            Some("http://localhost:8080/mcp".to_string())
-        );
+        assert_eq!(http.url, Some("http://localhost:8080/mcp".to_string()));
     }
 
     #[test]
@@ -192,13 +186,15 @@ mod tests {
 
     #[test]
     fn test_default_type_is_stdio() {
-        let doc = parse_content(r#"{
+        let doc = parse_content(
+            r#"{
             "mcpServers": {
                 "no-type": {
                     "command": "echo"
                 }
             }
-        }"#)
+        }"#,
+        )
         .expect("parse failed");
 
         let servers = doc.list_servers();

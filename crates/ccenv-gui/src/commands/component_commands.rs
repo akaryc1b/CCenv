@@ -58,8 +58,7 @@ pub async fn list_components(
 ) -> CommandResult<EnvironmentComponentsDto> {
     let paths = state.paths.clone();
     let components =
-        spawn_blocking_cmd(move || ComponentManager::new(paths).list_components(&env_name))
-            .await?;
+        spawn_blocking_cmd(move || ComponentManager::new(paths).list_components(&env_name)).await?;
 
     Ok(EnvironmentComponentsDto {
         env_name: components.env_name,
@@ -146,7 +145,12 @@ pub async fn toggle_component(
 ) -> CommandResult<()> {
     let paths = state.paths.clone();
     spawn_blocking_cmd(move || {
-        ComponentManager::new(paths).set_component_enabled(&env_name, &component_type, &name, enabled)
+        ComponentManager::new(paths).set_component_enabled(
+            &env_name,
+            &component_type,
+            &name,
+            enabled,
+        )
     })
     .await
 }

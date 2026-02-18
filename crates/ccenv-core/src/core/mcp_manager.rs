@@ -68,9 +68,8 @@ impl McpManager {
             return Ok(Vec::new());
         }
 
-        let mcp_doc = mcp_json::parse(&mcp_path).map_err(|e| {
-            CcenvError::Config(format!("Failed to parse .mcp.json: {}", e))
-        })?;
+        let mcp_doc = mcp_json::parse(&mcp_path)
+            .map_err(|e| CcenvError::Config(format!("Failed to parse .mcp.json: {}", e)))?;
         let entries = mcp_doc.list_servers();
 
         // Read settings.json for disabled list
@@ -131,9 +130,8 @@ impl McpManager {
 
         // Parse or create settings.json
         let mut doc = if settings_path.exists() {
-            settings_json::parse(&settings_path).map_err(|e| {
-                CcenvError::Config(format!("Failed to parse settings.json: {}", e))
-            })?
+            settings_json::parse(&settings_path)
+                .map_err(|e| CcenvError::Config(format!("Failed to parse settings.json: {}", e)))?
         } else {
             settings_json::parse_content("{}").map_err(|e| {
                 CcenvError::Config(format!("Failed to create empty settings: {}", e))
@@ -148,9 +146,8 @@ impl McpManager {
         }
 
         // Write back
-        doc.write_to(&settings_path).map_err(|e| {
-            CcenvError::Config(format!("Failed to write settings.json: {}", e))
-        })?;
+        doc.write_to(&settings_path)
+            .map_err(|e| CcenvError::Config(format!("Failed to write settings.json: {}", e)))?;
 
         // If active env, snapshot settings to env directory
         if env.is_active {
@@ -272,18 +269,17 @@ impl McpManager {
             failed: Vec::new(),
         };
 
-        let src_servers = src_mcp_raw
-            .get("mcpServers")
-            .and_then(|v| v.as_object());
+        let src_servers = src_mcp_raw.get("mcpServers").and_then(|v| v.as_object());
 
         for name in server_names {
             // Extract source server config
             let src_config = match src_servers.and_then(|s| s.get(name)) {
                 Some(config) => config.clone(),
                 None => {
-                    result
-                        .failed
-                        .push((name.clone(), format!("Server '{}' not found in source", name)));
+                    result.failed.push((
+                        name.clone(),
+                        format!("Server '{}' not found in source", name),
+                    ));
                     continue;
                 }
             };
@@ -471,10 +467,7 @@ mod tests {
             .unwrap();
         assert!(disabled.is_disabled);
 
-        let active = servers
-            .iter()
-            .find(|s| s.name == "active-server")
-            .unwrap();
+        let active = servers.iter().find(|s| s.name == "active-server").unwrap();
         assert!(!active.is_disabled);
     }
 
@@ -582,12 +575,7 @@ mod tests {
 
         // target already has all servers from default (cloned via create --from)
         let result = mm
-            .copy_mcp_servers(
-                "default",
-                "target",
-                &["filesystem".to_string()],
-                false,
-            )
+            .copy_mcp_servers("default", "target", &["filesystem".to_string()], false)
             .unwrap();
 
         assert!(result.copied.is_empty());
@@ -682,12 +670,7 @@ mod tests {
         init_env(&paths);
 
         let mm = McpManager::new(paths.clone());
-        let result = mm.copy_mcp_servers(
-            "default",
-            "default",
-            &["filesystem".to_string()],
-            false,
-        );
+        let result = mm.copy_mcp_servers("default", "default", &["filesystem".to_string()], false);
 
         assert!(result.is_err());
     }
@@ -709,12 +692,7 @@ mod tests {
         mgr.create("target", None, true, None).unwrap();
 
         let mm = McpManager::new(paths.clone());
-        let result = mm.copy_mcp_servers(
-            "default",
-            "target",
-            &["any".to_string()],
-            false,
-        );
+        let result = mm.copy_mcp_servers("default", "target", &["any".to_string()], false);
 
         assert!(result.is_err());
     }

@@ -38,7 +38,7 @@ impl ComponentType {
         }
     }
 
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse_type(s: &str) -> Option<Self> {
         match s {
             "hooks" | "hook" => Some(Self::Hook),
             "skills" | "skill" => Some(Self::Skill),
@@ -53,9 +53,9 @@ impl ComponentType {
 #[derive(Debug, Clone)]
 pub struct ComponentEntry {
     pub component_type: ComponentType,
-    pub name: String,            // Original name without .disabled suffix
-    pub is_passthrough: bool,    // e.g., skills/skill-creator
-    pub is_disabled: bool,       // Whether the component has a .disabled suffix
+    pub name: String,         // Original name without .disabled suffix
+    pub is_passthrough: bool, // e.g., skills/skill-creator
+    pub is_disabled: bool,    // Whether the component has a .disabled suffix
 }
 
 /// Full component inventory for an environment
@@ -163,7 +163,7 @@ impl ComponentManager {
             let rel_path = format!("{}/{}", type_str, name);
 
             // 1. Validate component type
-            let comp_type = match ComponentType::from_str(type_str) {
+            let comp_type = match ComponentType::parse_type(type_str) {
                 Some(ct) => ct,
                 None => {
                     result
@@ -183,10 +183,9 @@ impl ComponentManager {
 
             // 3. Passthrough check
             if is_passthrough_path(&rel_path) {
-                result.failed.push((
-                    rel_path,
-                    "passthrough path, managed by cc-switch".into(),
-                ));
+                result
+                    .failed
+                    .push((rel_path, "passthrough path, managed by cc-switch".into()));
                 continue;
             }
 
@@ -200,9 +199,7 @@ impl ComponentManager {
             } else if disabled_src.exists() {
                 (disabled_src, true)
             } else {
-                result
-                    .failed
-                    .push((rel_path, "source not found".into()));
+                result.failed.push((rel_path, "source not found".into()));
                 continue;
             };
 
@@ -271,12 +268,16 @@ impl ComponentManager {
             .ok_or_else(|| CcenvError::EnvironmentNotFound(env_name.to_string()))?;
 
         // 1. Validate component type
-        let comp_type = ComponentType::from_str(component_type)
-            .ok_or_else(|| CcenvError::Config(format!("Invalid component type: {}", component_type)))?;
+        let comp_type = ComponentType::parse_type(component_type).ok_or_else(|| {
+            CcenvError::Config(format!("Invalid component type: {}", component_type))
+        })?;
 
         // 2. Validate component name (original name, no .disabled suffix)
         if !is_safe_component_name(name) {
-            return Err(CcenvError::Config(format!("Invalid component name: {}", name)));
+            return Err(CcenvError::Config(format!(
+                "Invalid component name: {}",
+                name
+            )));
         }
 
         // 3. Check passthrough — refuse toggle
@@ -601,8 +602,7 @@ mod tests {
     fn test_scan_components_skills_with_passthrough() {
         let (tmp, paths) = setup_test_env();
         let mgr = ComponentManager::new(paths.clone());
-        let skills =
-            mgr.scan_components(tmp.path().join("claude").as_path(), ComponentType::Skill);
+        let skills = mgr.scan_components(tmp.path().join("claude").as_path(), ComponentType::Skill);
         assert_eq!(skills.len(), 3);
 
         let creator = skills.iter().find(|s| s.name == "skill-creator").unwrap();
